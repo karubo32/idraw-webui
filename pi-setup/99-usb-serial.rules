@@ -1,0 +1,6 @@
+# Copy to /etc/udev/rules.d/ (see docs/MANUAL.md).
+# USB の差し込む順番で ttyACM0/1 が入れ替わっても、決まった名前で開けるようにする。
+# Arduino Uno -> /dev/arduino
+SUBSYSTEM=="tty", ATTRS{idVendor}=="2341", ATTRS{idProduct}=="0043", SYMLINK+="arduino", MODE="0666"
+# AxiDraw (EiBotBoard) -> /dev/axidraw
+SUBSYSTEM=="tty", ATTRS{idVendor}=="04d8", ATTRS{idProduct}=="fd92", SYMLINK+="axidraw", MODE="0666"

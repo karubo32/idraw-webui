@@ -1,0 +1,8 @@
+Flask
+numpy
+pillow
+potracer
+pyserial
+svgwrite
+# AxiDraw API (pyaxidraw / axidrawinternal):
+#   pip install https://cdn.evilmadscientist.com/dl/ad/public/AxiDraw_API.zip

@@ -113,6 +113,8 @@ This project is licensed under the MIT License. See the [LICENSE](LICENSE) file 
 
 ## Webコントロールパネル・紙送り（このリポジトリで追加）
 
+**使い方・セットアップの手順書: [docs/MANUAL.md](docs/MANUAL.md)**
+
 ### 構成
 | パス | 内容 |
 |---|---|
