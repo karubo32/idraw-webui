@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iDraw Wi-Fi設定</title>
+<style>
+:root {
+  --bg: #f4f3ef; --panel: #ffffff; --panel-2: #f8f7f4; --line: #e2dfd6; --line-strong: #cfcabd;
+  --ink: #1d1c19; --ink-2: #5b574e; --ink-3: #8a857a;
+  --accent: #2f5bd3; --accent-ink: #fff; --accent-soft: #e6ecfb;
+  --ok: #1f8a4c; --ok-soft: #e3f3e9; --warn: #a66300; --warn-soft: #fbefd9;
+  --err: #c0362c; --err-soft: #fbe5e3;
+  --radius: 10px; --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15161a; --panel: #1d1f24; --panel-2: #23262c; --line: #2e3138; --line-strong: #3c4048;
+    --ink: #ecebe7; --ink-2: #b3b0a8; --ink-3: #82807a;
+    --accent: #7b9cff; --accent-ink: #0f1320; --accent-soft: #232c45;
+    --ok: #5cc98a; --ok-soft: #1c3127; --warn: #e3a84a; --warn-soft: #3a2e1a;
+    --err: #f07a70; --err-soft: #3d2222; color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink);
+  font: 15px/1.6 system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", sans-serif; }
+button, input { font: inherit; color: inherit; }
+.wrap { max-width: 640px; margin: 0 auto; padding: 16px; }
+header { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+header h1 { font-size: 19px; margin: 0; margin-right: auto; }
+a { color: var(--accent); }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-bottom: 14px; }
+.card h2 { font-size: 15px; margin: 0 0 10px; }
+.muted { color: var(--ink-3); font-size: 13px; }
+.state { display: flex; gap: 12px; align-items: center; }
+.big-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--ink-3); flex: none; }
+.big-dot.ok { background: var(--ok); } .big-dot.warn { background: var(--warn); } .big-dot.err { background: var(--err); }
+.big-dot.busy { background: var(--accent); animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .35; } }
+.state b { font-size: 17px; }
+.banner { border-radius: 8px; padding: 12px 14px; margin-top: 12px; font-size: 14px; }
+.banner.warn { background: var(--warn-soft); } .banner.ok { background: var(--ok-soft); }
+.banner.err { background: var(--err-soft); } .banner.info { background: var(--accent-soft); }
+.addr { font-family: var(--mono); font-size: 14px; }
+ul.addrs { margin: 6px 0 0; padding-left: 20px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 16px;
+  border-radius: 8px; cursor: pointer; border: 1px solid var(--line-strong); background: var(--panel); text-decoration: none; color: inherit; }
+.btn:hover:not(:disabled) { background: var(--panel-2); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; font-weight: 600; }
+.btn.small { min-height: 32px; padding: 0 12px; font-size: 13px; }
+.btn.danger { color: var(--err); }
+.btn:focus-visible, input:focus-visible, .net:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.nets { display: flex; flex-direction: column; gap: 6px; }
+.net { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 10px 12px; min-height: 48px;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); cursor: pointer; }
+.net:hover { border-color: var(--ink-3); }
+.net.sel { border-color: var(--accent); background: var(--accent-soft); }
+.net .name { flex: 1; font-weight: 600; overflow-wrap: anywhere; }
+.tag { font-size: 11.5px; padding: 1px 8px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); color: var(--ink-2); white-space: nowrap; }
+.tag.on { background: var(--ok-soft); border-color: transparent; color: var(--ok); }
+.bars { display: inline-flex; gap: 2px; align-items: flex-end; height: 14px; }
+.bars i { width: 4px; background: var(--line-strong); border-radius: 1px; }
+.bars i.f { background: var(--ink-2); }
+.form { margin-top: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
+.form label { display: block; font-size: 13px; color: var(--ink-2); margin-bottom: 4px; }
+.form input[type=text], .form input[type=password] { width: 100%; min-height: 42px; padding: 0 10px; border: 1px solid var(--line-strong);
+  border-radius: 8px; background: var(--panel); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+.saved { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+.saved:first-child { border-top: 0; }
+.saved .name { flex: 1; overflow-wrap: anywhere; }
+dl.kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 0; }
+dl.kv dt { color: var(--ink-3); } dl.kv dd { margin: 0; font-family: var(--mono); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Wi-Fi設定</h1>
+    <a class="btn small" href="/guide">使い方</a>
+    <a class="btn small" href="/">← コントロール画面</a>
+  </header>
+
+  <section class="card" aria-live="polite">
+    <h2>いまの状態</h2>
+    <div class="state"><span class="big-dot" id="dot"></span><b id="state-text">確認中…</b></div>
+    <div id="state-detail"></div>
+  </section>
+
+  <section class="card">
+    <h2>つなぐWi-Fiを選ぶ</h2>
+    <p class="muted" style="margin:0 0 10px">ラズパイ（プロッター）をつなぎたいWi-Fiを選んで、パスワードを入れてください。</p>
+    <div class="row" style="margin:0 0 10px"><button class="btn small" id="rescan">↻ もう一度さがす</button><span class="muted" id="scan-note"></span></div>
+    <div class="nets" id="nets"><span class="muted">さがしています…</span></div>
+    <button class="btn small" id="hidden-btn" style="margin-top:10px">一覧にない（非公開の）Wi-Fiを入力</button>
+    <form class="form" id="form" hidden autocomplete="off">
+      <div id="ssid-wrap"><label for="ssid">Wi-Fiの名前（SSID）</label><input type="text" id="ssid" maxlength="32"></div>
+      <div style="margin-top:10px" id="pw-wrap"><label for="pw">パスワード</label><input type="password" id="pw" maxlength="63" autocomplete="new-password"></div>
+      <div class="row">
+        <label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="showpw"> パスワードを表示</label>
+      </div>
+      <div class="row">
+        <button class="btn primary" type="submit" id="go">この Wi-Fi につなぐ</button>
+        <button class="btn" type="button" id="cancel">やめる</button>
+      </div>
+      <p class="muted" id="form-note" style="margin:10px 0 0"></p>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>覚えているWi-Fi</h2>
+    <p class="muted" style="margin:0 0 6px">ここにあるWi-Fiには、電源を入れると自動でつながります。</p>
+    <div id="saved"><span class="muted">—</span></div>
+  </section>
+
+  <section class="card" id="hs-card" hidden>
+    <h2>設定用Wi-Fi（つながる場所がないとき）</h2>
+    <p class="muted" style="margin:0 0 10px">覚えているWi-Fiが見つからないと、約2分後にラズパイが自分で次のWi-Fiを出します。
+      パソコンかスマホでこれにつなぐと、この画面が開きます（開かないときは下のアドレスを入力）。</p>
+    <dl class="kv">
+      <dt>名前</dt><dd id="hs-ssid">—</dd>
+      <dt>パスワード</dt><dd id="hs-psk">—</dd>
+      <dt>アドレス</dt><dd id="hs-ip">—</dd>
+    </dl>
+  </section>
+</div>
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  let d = null; try { d = await r.json(); } catch {}
+  if (!r.ok) throw new Error((d && d.error) || `HTTP ${r.status}`);
+  return d;
+}
+let W = null, picked = null, waiting = null;
+
+function addresses(w) {
+  const list = [`http://${w.hostname}.local`];
+  for (const [dev, ips] of Object.entries(w.addresses || {}))
+    for (const ip of ips) if ((dev === 'wlan0' || dev === 'eth0') && !ip.startsWith('10.42.')) list.push(`http://${ip}`);
+  return list;
+}
+
+function renderState(w) {
+  const dot = $('#dot'), t = $('#state-text'), d = $('#state-detail');
+  if (!w.available) { dot.className = 'big-dot'; t.textContent = 'このパソコンでは使えません'; d.innerHTML = '<p class="muted">Wi-Fiの設定はラズパイの画面から行います。</p>'; return; }
+  let html = '';
+  if (w.mode === 'client') {
+    dot.className = 'big-dot ok'; t.textContent = `「${w.ssid}」につながっています`;
+    html = `<p class="muted" style="margin:10px 0 0">同じWi-Fiにつないだパソコンから、次のどれかで開けます：</p><ul class="addrs">` +
+      addresses(w).map(a => `<li class="addr">${esc(a)}</li>`).join('') + '</ul>';
+  } else if (w.mode === 'hotspot') {
+    dot.className = 'big-dot warn'; t.textContent = `設定用Wi-Fi「${w.hotspot.ssid}」を出しています`;
+    html = `<div class="banner warn">ラズパイはまだどのWi-Fiにもつながっていません。下の一覧から、この場所のWi-Fiを選んでください。</div>`;
+  } else if (w.mode === 'connecting') {
+    dot.className = 'big-dot busy'; t.textContent = `「${w.ssid || ''}」に接続中…`;
+  } else {
+    dot.className = 'big-dot err'; t.textContent = 'Wi-Fiにつながっていません';
+    if (w.hotspot.installed) html = `<div class="banner info">このままだと約2分で設定用Wi-Fi「${esc(w.hotspot.ssid)}」が出ます。</div>`;
+  }
+  if (w.error) html += `<div class="banner err">${esc(w.error)}</div>`;
+  const a = w.attempt;
+  if (a && a.state && Date.now() / 1000 - a.at < 600) {
+    const cls = { ok: 'ok', failed: 'err', connecting: 'info' }[a.state];
+    html += `<div class="banner ${cls}">「${esc(a.ssid)}」: ${esc(a.message)}</div>`;
+  }
+  d.innerHTML = html;
+}
+
+function renderSaved(w) {
+  const box = $('#saved');
+  if (!w.profiles || !w.profiles.length) { box.innerHTML = '<span class="muted">まだありません</span>'; return; }
+  box.innerHTML = '';
+  for (const p of w.profiles) {
+    const row = document.createElement('div'); row.className = 'saved';
+    row.innerHTML = `<span class="name">${esc(p.ssid)}</span>${p.active ? '<span class="tag on">接続中</span>' : ''}<button class="btn small danger">忘れる</button>`;
+    $('button', row).onclick = async () => {
+      const warn = p.active ? '\n\nいまこのWi-Fiでつながっています。消すとこの画面も切れることがあります。' : '';
+      if (!confirm(`「${p.ssid}」を忘れますか？次からは自動でつながりません。${warn}`)) return;
+      try { await api('/api/wifi/forget', { name: p.name }); load(); } catch (e) { alert(e.message); }
+    };
+    box.appendChild(row);
+  }
+}
+
+function renderHotspot(w) {
+  $('#hs-card').hidden = !(w.available && w.hotspot.installed);
+  $('#hs-ssid').textContent = w.hotspot.ssid;
+  $('#hs-psk').textContent = w.hotspot.psk || '—';
+  $('#hs-ip').textContent = `http://${w.hotspot.ip}`;
+}
+
+function bars(sig) {
+  const n = sig >= 75 ? 4 : sig >= 50 ? 3 : sig >= 30 ? 2 : 1;
+  return '<span class="bars" aria-hidden="true">' + [5, 8, 11, 14].map((h, i) => `<i class="${i < n ? 'f' : ''}" style="height:${h}px"></i>`).join('') + '</span>';
+}
+
+async function scan() {
+  const box = $('#nets'); $('#rescan').disabled = true;
+  box.innerHTML = '<span class="muted">さがしています…（10秒ほど）</span>';
+  try {
+    const r = await api('/api/wifi/scan');
+    $('#scan-note').textContent = r.note || '';
+    box.innerHTML = '';
+    if (!r.networks.length) box.innerHTML = '<span class="muted">Wi-Fiが見つかりませんでした。「もう一度さがす」か、下から名前を入力してください。</span>';
+    for (const n of r.networks) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'net';
+      b.innerHTML = `${bars(n.signal)}<span class="name">${esc(n.ssid)}</span>` +
+        (n.in_use ? '<span class="tag on">接続中</span>' : n.known ? '<span class="tag">覚えている</span>' : '') +
+        (n.secure ? '<span aria-label="パスワードあり">🔒</span>' : '<span class="tag">パスワードなし</span>');
+      b.onclick = () => pick(n, b);
+      box.appendChild(b);
+    }
+  } catch (e) { box.innerHTML = `<div class="banner err">${esc(e.message)}</div>`; }
+  $('#rescan').disabled = false;
+}
+
+function pick(n, el) {
+  document.querySelectorAll('.net.sel').forEach(x => x.classList.remove('sel'));
+  picked = n; const f = $('#form'); f.hidden = false;
+  if (el) { el.classList.add('sel'); el.after(f); } else { $('#hidden-btn').after(f); }
+  $('#ssid-wrap').hidden = !!el; $('#ssid').value = n ? n.ssid : '';
+  $('#pw-wrap').hidden = !!(n && !n.secure);
+  $('#pw').value = '';
+  $('#form-note').textContent = n && n.known ? '覚えているWi-Fiです。パスワードを空のままにすると、前のパスワードでつなぎます。' : '';
+  (el ? (n.secure ? $('#pw') : $('#go')) : $('#ssid')).focus();
+}
+
+$('#hidden-btn').onclick = () => pick({ ssid: '', secure: true, hidden: true, security: 'WPA2' }, null);
+$('#cancel').onclick = () => { $('#form').hidden = true; document.querySelectorAll('.net.sel').forEach(x => x.classList.remove('sel')); };
+$('#showpw').onchange = e => { $('#pw').type = e.target.checked ? 'text' : 'password'; };
+$('#rescan').onclick = scan;
+
+$('#form').onsubmit = async e => {
+  e.preventDefault();
+  const ssid = $('#ssid-wrap').hidden ? picked.ssid : $('#ssid').value.trim();
+  const password = $('#pw-wrap').hidden ? '' : $('#pw').value;
+  if (!ssid) { $('#ssid').focus(); return; }
+  if (password && password.length < 8) { $('#form-note').textContent = 'Wi-Fiのパスワードは8文字以上です。'; return; }
+  $('#go').disabled = true;
+  try {
+    const r = await api('/api/wifi/connect', { ssid, password, security: picked.security || '', hidden: !!picked.hidden });
+    $('#form').hidden = true;
+    if (r.hotspot) {
+      $('#state-detail').innerHTML = `<div class="banner info"><b>「${esc(ssid)}」につないでいます。</b><br>
+        このパソコン（スマホ）は設定用Wi-Fiから切れます。30秒ほど待ってから、パソコンも「${esc(ssid)}」につなぎ直して
+        <span class="addr">http://${esc(W.hostname)}.local</span> を開いてください。<br>
+        うまくいかなかったときは、1〜2分で設定用Wi-Fi「${esc(W.hotspot.ssid)}」がまた出るので、もう一度やり直せます。</div>`;
+    } else {
+      waiting = ssid; $('#state-detail').innerHTML = `<div class="banner info">「${esc(ssid)}」につないでいます…（最大1分）<br>
+        別のWi-Fiに切り替えた場合、この画面は切れます。パソコンも同じWi-Fiにつないで開き直してください。</div>`;
+    }
+  } catch (err) { $('#form-note').textContent = err.message; }
+  $('#go').disabled = false;
+};
+
+async function load() {
+  try {
+    W = await api('/api/wifi');
+    if (!(waiting && W.attempt.state === 'connecting')) renderState(W);
+    if (waiting && W.attempt.state !== 'connecting') { waiting = null; renderState(W); }
+    renderSaved(W); renderHotspot(W);
+  } catch { $('#state-text').textContent = 'ラズパイと通信できません'; $('#dot').className = 'big-dot err'; }
+}
+load(); scan(); setInterval(load, 4000);
+</script>
+</body>
+</html>

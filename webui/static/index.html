@@ -57,6 +57,8 @@ header.top {
   font-size: 12.5px; white-space: nowrap;
 }
 .chip b { font-weight: 600; }
+a.linkchip { color: inherit; text-decoration: none; }
+a.linkchip:hover { border-color: var(--ink-3); }
 .chip .sub { color: var(--ink-3); }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-3); flex: none; }
 .dot.ok { background: var(--ok); } .dot.err { background: var(--err); } .dot.warn { background: var(--warn); }
@@ -86,6 +88,7 @@ header.top {
   min-height: 36px; padding: 0 14px; border-radius: 8px; cursor: pointer;
   border: 1px solid var(--line-strong); background: var(--panel); transition: background .12s, border-color .12s;
 }
+a.btn { color: inherit; text-decoration: none; }
 .btn:hover:not(:disabled) { background: var(--panel-2); border-color: var(--ink-3); }
 .btn:focus-visible, input:focus-visible, select:focus-visible, .tab:focus-visible, .card:focus-within {
   outline: 2px solid var(--accent); outline-offset: 2px;
@@ -295,7 +298,9 @@ dialog.sim { width: min(94vw, 1180px); max-width: none; }
       <span class="chip" id="chip-ink"><span class="dot"></span><b>Inkscape</b><span class="sub">—</span></span>
       <span class="chip" id="chip-sys"><span class="dot"></span><b>Pi</b><span class="sub">—</span></span>
       <span class="chip" id="chip-busy"><span class="dot"></span><span class="sub">待機中</span></span>
+      <a class="chip linkchip" id="chip-wifi" href="/wifi" hidden><span class="dot"></span><b>Wi-Fi</b><span class="sub">—</span></a>
     </div>
+    <a class="btn small" href="/guide" target="_blank" rel="noopener">使い方</a>
     <button class="btn small ghost" id="theme" title="表示テーマを切り替え" aria-label="表示テーマを切り替え">◐</button>
   </header>
 
@@ -1289,6 +1294,19 @@ $('#swap-pen').onclick = () => {
 /* go */
 loadFiles(); pollStatus(); pollLog();
 setInterval(pollStatus, 1500); setInterval(pollLog, 1000);
+
+/* Wi-Fi chip (opens the Wi-Fi settings page) */
+async function pollWifi() {
+  try {
+    const w = await api('/api/wifi');
+    if (!w.available) return;
+    $('#chip-wifi').hidden = false;
+    const m = { client: ['ok', w.ssid || '接続中'], connecting: ['busy', '接続中…'],
+                hotspot: ['warn', `設定用Wi-Fi「${w.hotspot.ssid}」を出しています`], none: ['err', 'つながっていません'] }[w.mode] || ['', '—'];
+    setChip('#chip-wifi', m[0], m[1], 'クリックでWi-Fiの設定');
+  } catch {}
+}
+pollWifi(); setInterval(pollWifi, 15000);
 </script>
 </body>
 </html>

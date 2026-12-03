@@ -598,6 +598,21 @@ def index():
     return send_from_directory(WEB / "static", "index.html")
 
 
+@app.get("/wifi")
+def wifi_page():
+    return send_from_directory(WEB / "static", "wifi.html")
+
+
+@app.get("/guide")
+def guide_page():
+    return send_from_directory(WEB / "static", "guide.html")
+
+
+import wifi as wifi_mod                     # noqa: E402  (Wi-Fi settings + setup hotspot)
+wifi_mod.init(lambda msg, level="info": log(msg, level))
+app.register_blueprint(wifi_mod.bp)
+
+
 @app.get("/static/<path:p>")
 def static_files(p):
     return send_from_directory(WEB / "static", p)

@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iDraw 使い方</title>
+<style>
+:root {
+  --bg: #f4f3ef; --panel: #ffffff; --panel-2: #f8f7f4; --line: #e2dfd6; --line-strong: #cfcabd;
+  --ink: #1d1c19; --ink-2: #5b574e; --ink-3: #8a857a;
+  --accent: #2f5bd3; --accent-soft: #e6ecfb; --warn-soft: #fbefd9; --ok-soft: #e3f3e9;
+  --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15161a; --panel: #1d1f24; --panel-2: #23262c; --line: #2e3138; --line-strong: #3c4048;
+    --ink: #ecebe7; --ink-2: #b3b0a8; --ink-3: #82807a;
+    --accent: #7b9cff; --accent-soft: #232c45; --warn-soft: #3a2e1a; --ok-soft: #1c3127; color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink);
+  font: 15px/1.75 system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", sans-serif; }
+.wrap { max-width: 760px; margin: 0 auto; padding: 16px; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 8px; }
+header h1 { font-size: 22px; margin: 0; margin-right: auto; }
+a { color: var(--accent); }
+.btn { display: inline-flex; align-items: center; min-height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line-strong);
+  background: var(--panel); color: inherit; text-decoration: none; font: inherit; font-size: 13px; cursor: pointer; }
+nav.toc { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13.5px; margin: 8px 0 18px; }
+section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; margin-bottom: 14px; }
+h2 { font-size: 17px; margin: 0 0 10px; }
+h3 { font-size: 15px; margin: 16px 0 6px; }
+ol, ul { padding-left: 22px; margin: 6px 0; }
+li { margin: 3px 0; }
+.ui { display: inline-block; padding: 0 7px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--panel-2);
+  font-size: 13px; line-height: 1.6; white-space: nowrap; }
+code, .addr { font-family: var(--mono); font-size: 14px; background: var(--panel-2); padding: 0 5px; border-radius: 4px; }
+.note { border-radius: 8px; padding: 10px 14px; margin: 10px 0; font-size: 14px; background: var(--accent-soft); }
+.note.warn { background: var(--warn-soft); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 8px 6px; border-top: 1px solid var(--line); }
+th { width: 38%; font-weight: 600; }
+.label { border: 2px dashed var(--line-strong); border-radius: 10px; padding: 14px 18px; max-width: 420px; background: var(--panel); }
+.label h4 { margin: 0 0 6px; font-size: 16px; }
+.label dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; font-size: 14px; }
+.label dt { color: var(--ink-3); } .label dd { margin: 0; font-family: var(--mono); }
+@media print {
+  body { background: #fff; color: #000; }
+  header .btn, nav.toc, .noprint { display: none; }
+  section { border: 0; padding: 0 0 10px; break-inside: avoid; }
+  body.only-label section:not(#label), body.only-label header, body.only-label nav { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>iDraw ペンプロッターの使い方</h1>
+    <a class="btn" href="/">コントロール画面</a>
+    <a class="btn" href="/wifi">Wi-Fi設定</a>
+  </header>
+  <nav class="toc">
+    <a href="#connect">1. つなぐ</a><a href="#ready">2. 描く準備</a><a href="#files">3. 描くものを用意</a>
+    <a href="#plot">4. 描く</a><a href="#stop">5. 止まったとき・停電</a><a href="#trouble">6. 困ったとき</a><a href="#label">ラベル</a>
+  </nav>
+
+  <section id="connect">
+    <h2>1. パソコンからつなぐ</h2>
+    <p>プロッターはラズパイ（小さなコンピューター）で動いています。操作はパソコンのブラウザ（Chrome・Edge など）から行います。</p>
+
+    <h3>いつもの場所で使うとき</h3>
+    <ol>
+      <li>ラズパイの電源を入れて、1分ほど待ちます。</li>
+      <li>パソコンを、ラズパイと<b>同じWi-Fi</b>につなぎます。</li>
+      <li>ブラウザで <span class="addr" data-addr="main">http://idraw.local</span> を開きます。</li>
+    </ol>
+
+    <h3>はじめての場所（Wi-Fiが変わった）とき</h3>
+    <ol>
+      <li>ラズパイの電源を入れて、<b>2〜3分</b>待ちます。知っているWi-Fiが無いと、ラズパイが自分でWi-Fiを出します。</li>
+      <li>パソコン（またはスマホ）のWi-Fi一覧から <b data-hs="ssid">idraw-setup</b> を選び、パスワード <code data-hs="psk">（本体のラベル参照）</code> でつなぎます。</li>
+      <li>設定画面が自動で開きます。開かないときは、ブラウザで <span class="addr">http://10.42.0.1</span> を開きます。</li>
+      <li>一覧からその場所のWi-Fiを選び、パスワードを入れて <span class="ui">この Wi-Fi につなぐ</span> を押します。</li>
+      <li>パソコンを、その場所のWi-Fiにつなぎ直します。<span class="addr">http://idraw.local</span> を開けば完了です。</li>
+    </ol>
+    <div class="note">一度つないだWi-Fiは覚えているので、次からは電源を入れるだけで自動でつながります。
+      Wi-Fiの変更や削除は、画面右上の <span class="ui">Wi-Fi</span> から行えます。</div>
+    <div class="note warn">パスワードを間違えても大丈夫です。1〜2分で <b data-hs="ssid">idraw-setup</b> がまた出るので、やり直せます。</div>
+  </section>
+
+  <section id="ready">
+    <h2>2. 描く準備（毎回）</h2>
+    <ol>
+      <li>ペンをホルダーに付けます。画面の <span class="ui">ペン</span> → <span class="ui">↑ 上げる</span> / <span class="ui">↓ 下げる</span> で、上下が正しいか確かめます。</li>
+      <li>電源を切った状態か <span class="ui">モーターOFF</span> にしてから、ヘッドを<b>手で</b>スタート位置に動かします。
+        スタート位置は、レールの左端で、アームを一番手前まで引いたところです。</li>
+      <li>紙をセットして、<span class="ui">紙の角に原点を合わせる</span> を押します。ペンを上げたまま紙の角まで動き、そこが描き始めの位置になります。</li>
+    </ol>
+    <div class="note">ヘッドを手で動かしたあとは、必ず原点を合わせ直してください。ラズパイには「今どこにいるか」を測るセンサーがないためです。</div>
+  </section>
+
+  <section id="files">
+    <h2>3. 描くものを用意する</h2>
+    <ul>
+      <li><b>写真・イラスト（PNG / JPG）</b>：<span class="ui">ファイル</span> の <span class="ui">画像</span> タブに入れて、<span class="ui">プレビューして変換</span> を押します。
+        しきい値・向き・大きさを変えながら線画を確認し、<span class="ui">この設定で変換して保存</span> を押します。
+        赤い部分は描ける範囲からはみ出しています。<span class="ui">描ける範囲いっぱいに合わせる</span> で収まります。</li>
+      <li><b>SVG</b>：<span class="ui">元のSVG</span> タブに入れて変換します。線で描かれたSVGがいちばんきれいに描けます。</li>
+      <li>フォルダをまとめて入れることもできます（<span class="ui">フォルダごと</span>）。</li>
+      <li>描く前に、<span class="ui">印刷用</span> タブの <span class="ui">▶ 動きを再生</span> で、ペンの動きと範囲を確認できます。</li>
+    </ul>
+  </section>
+
+  <section id="plot">
+    <h2>4. 描く</h2>
+    <ol>
+      <li><span class="ui">印刷用</span> タブでファイルを <span class="ui">ジョブに追加</span> します。追加した順番に描きます。</li>
+      <li>必要なら次を選びます。
+        <ul>
+          <li><span class="ui">1枚ごとに紙を送ってから描く</span>：ロール紙を自動で送ります。</li>
+          <li><span class="ui">最後まで描いたら最初から繰り返す</span>：ずっと描き続けます。</li>
+          <li><span class="ui">ペンを下ろさずに動きだけ試す（空描き）</span>：初めてのファイルはこれで一度試すと安心です。</li>
+        </ul></li>
+      <li><span class="ui">描き始める</span> を押します。</li>
+    </ol>
+  </section>
+
+  <section id="stop">
+    <h2>5. 止めたいとき・停電したとき</h2>
+    <ul>
+      <li><span class="ui">⏸ 一時停止</span>：ペンを上げて止まります。<span class="ui">▶ 再開</span> で続きから描きます。ペンの交換もこのときにできます。</li>
+      <li><span class="ui">停止</span>：ジョブを終わります。続きからは描けません。</li>
+      <li><b>停電やコンセントが抜けたとき</b>：電源が戻ると画面に「前回のジョブが途中で止まっています」と出ます。
+        <ol>
+          <li>ヘッドを手でスタート位置（レール左端・アーム一番手前）に戻します。</li>
+          <li><span class="ui">紙の角に原点を合わせる</span> を押します。</li>
+          <li><span class="ui">続きから再開</span> を押します。</li>
+        </ol></li>
+    </ul>
+  </section>
+
+  <section id="trouble">
+    <h2>6. 困ったとき</h2>
+    <table>
+      <tr><th>http://idraw.local が開けない</th><td>パソコンがラズパイと同じWi-Fiにつながっているか確かめてください。
+        それでも開けないときは、ラズパイのIPアドレス（例: <span class="addr">http://192.168.x.x</span>）を使います。
+        IPアドレスは Wi-Fi設定画面か、ルーターの管理画面の「idraw」で分かります。</td></tr>
+      <tr><th>idraw-setup が出てこない</th><td>電源を入れてから3分ほど待ちます。前のWi-Fiが近くにあると、そちらにつながっていることがあります。</td></tr>
+      <tr><th>画面上の「AxiDraw」が赤い</th><td>プロッター本体の電源とUSBケーブルを確かめます。抜き差ししたあとの1回目は失敗しやすいので、もう一度試してください。</td></tr>
+      <tr><th>ペンが紙に届かない・上がらない</th><td><span class="ui">設定</span> の「ペン上の位置」「ペン下の位置」を変えて、<span class="ui">保存</span> を押します。</td></tr>
+      <tr><th>絵がはみ出す・ずれる</th><td>原点を合わせ直します。それでもずれるときは、変換のプレビューで赤い部分がないか確かめます。</td></tr>
+      <tr><th>紙が送られない</th><td>Arduino のUSBケーブルを確かめて、<span class="ui">紙を1枚分送る</span> で試します。</td></tr>
+    </table>
+  </section>
+
+  <section id="label">
+    <h2>本体に貼るラベル</h2>
+    <p class="noprint">下の枠を印刷して本体に貼っておくと、他の人もすぐ使えます。</p>
+    <div class="label">
+      <h4>iDraw ペンプロッター</h4>
+      <dl>
+        <dt>開くアドレス</dt><dd>http://idraw.local</dd>
+        <dt>使い方</dt><dd>http://idraw.local/guide</dd>
+        <dt>Wi-Fiが無い場所</dt><dd><span data-hs="ssid">idraw-setup</span> につなぐ</dd>
+        <dt>パスワード</dt><dd data-hs="psk">（設定後に表示）</dd>
+        <dt>設定画面</dt><dd>http://10.42.0.1</dd>
+      </dl>
+    </div>
+    <p class="noprint" style="margin-top:12px"><button class="btn" id="print-label">ラベルだけ印刷</button></p>
+  </section>
+</div>
+<script>
+fetch('/api/wifi').then(r => r.json()).then(w => {
+  if (!w.available || !w.hotspot) return;
+  document.querySelectorAll('[data-hs="ssid"]').forEach(e => e.textContent = w.hotspot.ssid);
+  if (w.hotspot.psk) document.querySelectorAll('[data-hs="psk"]').forEach(e => e.textContent = w.hotspot.psk);
+  if (w.hostname && w.hostname !== 'idraw')
+    document.querySelectorAll('.addr, .label dd').forEach(e => e.textContent = e.textContent.replace('idraw.local', w.hostname + '.local'));
+}).catch(() => {});
+document.getElementById('print-label').onclick = () => {
+  document.body.classList.add('only-label'); window.print(); document.body.classList.remove('only-label');
+};
+</script>
+</body>
+</html>
