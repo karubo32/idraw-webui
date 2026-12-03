@@ -118,13 +118,15 @@ This project is licensed under the MIT License. See the [LICENSE](LICENSE) file 
 ### 構成
 | パス | 内容 |
 |---|---|
-| `webui/app.py` | ブラウザから操作するコントロールパネル（Flask、`http://<pi>:8000/`） |
+| `webui/app.py` | ブラウザから操作するコントロールパネル（Flask、`http://idraw.local/`） |
 | `webui/plot_job.py` | 描画ジョブ本体。ページごとに Arduino へ `roll` を送り、`complete` を待ってから描画 |
 | `webui/image_to_svg.py` | 画像 → SVG 変換 |
 | `webui/static/index.html` | UI |
+| `webui/wifi.py`, `webui/static/wifi.html` | Wi-Fi 設定画面（`/wifi`） |
+| `webui/static/guide.html` | 使い方ガイド（`/guide`、本体ラベルの印刷） |
 | `webui/settings.json` | ペン高さ・速度・紙送りタイムアウトなどの既定値 |
 | `webui/restart.sh` | UI の再起動 |
-| `pi-setup/` | systemd ユーザーサービスとして自動起動する設定（`install-autostart.sh`） |
+| `pi-setup/` | 自動起動（`install-autostart.sh`）、Wi-Fi 設定・設定用 Wi-Fi・ホスト名（`install-wifi-setup.sh`）、USB 名固定（`99-usb-serial.rules`） |
 | `arduino/paper_roll/` | 紙送り用 Arduino Uno スケッチ |
 
 ### 紙送り（Arduino Uno + DRV8825）
