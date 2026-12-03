@@ -1,2 +1,23 @@
 src/path_svg/path_output*
 src/svg/output_*
+
+# python
+__pycache__/
+*.pyc
+venv/
+
+# web UI runtime state / logs
+webui/logs/
+webui/server.log
+webui/server.pid
+webui/job.json
+webui/job_state.json
+webui/job_control.json
+webui/work/
+
+# generated / user images
+src/img/
+src/path_svg/
+
+# backups
+*.bak*

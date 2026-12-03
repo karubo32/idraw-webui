@@ -1,0 +1,18 @@
+{
+  "pen_pos_up": 20,
+  "pen_pos_down": 70,
+  "pen_rate_raise": 50,
+  "pen_rate_lower": 50,
+  "speed_pendown": 100,
+  "speed_penup": 100,
+  "accel": 100,
+  "model": 5,
+  "reordering": 0,
+  "arduino_baud": 115200,
+  "roll_timeout": 60,
+  "paper_offset_x": 0.0,
+  "paper_offset_y": 20.0,
+  "limit_x": 465.0,
+  "limit_y": 285.0,
+  "limit_source": "custom"
+}

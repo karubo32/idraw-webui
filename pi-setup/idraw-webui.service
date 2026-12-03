@@ -1,0 +1,14 @@
+[Unit]
+Description=iDraw web control panel (http://<pi>:8000/)
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/idraw/webui
+ExecStart=%h/idraw/venv/bin/python %h/idraw/webui/app.py
+Restart=always
+RestartSec=5
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=default.target

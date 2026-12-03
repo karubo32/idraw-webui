@@ -108,3 +108,37 @@ USB接続はどちらからでも大丈夫です。
 ## License
 This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
 ```
+
+---
+
+## Webコントロールパネル・紙送り（このリポジトリで追加）
+
+### 構成
+| パス | 内容 |
+|---|---|
+| `webui/app.py` | ブラウザから操作するコントロールパネル（Flask、`http://<pi>:8000/`） |
+| `webui/plot_job.py` | 描画ジョブ本体。ページごとに Arduino へ `roll` を送り、`complete` を待ってから描画 |
+| `webui/image_to_svg.py` | 画像 → SVG 変換 |
+| `webui/static/index.html` | UI |
+| `webui/settings.json` | ペン高さ・速度・紙送りタイムアウトなどの既定値 |
+| `webui/restart.sh` | UI の再起動 |
+| `pi-setup/` | systemd ユーザーサービスとして自動起動する設定（`install-autostart.sh`） |
+| `arduino/paper_roll/` | 紙送り用 Arduino Uno スケッチ |
+
+### 紙送り（Arduino Uno + DRV8825）
+- 配線: STEP = D9、DIR = D7、**EN = D4**（LOW で有効）、SLP・RST は 5V
+- シリアル 115200bps。`roll\n` を受けると 2000 ステップ送って `complete` を返す
+- 送っている間だけドライバを有効にし、待機中は EN=HIGH で電流を切る（待機中にモーターが発熱しない）
+- Pi 上では `/dev/arduino`（udev のシンボリックリンク）として参照
+
+書き込み（Pi 上）:
+```sh
+arduino-cli compile --fqbn arduino:avr:uno arduino/paper_roll
+arduino-cli upload  -p /dev/arduino --fqbn arduino:avr:uno arduino/paper_roll
+```
+
+### Web UI の起動
+```sh
+bash pi-setup/install-autostart.sh   # 自動起動に登録
+bash webui/restart.sh                # 再起動
+```

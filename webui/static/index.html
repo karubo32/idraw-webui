@@ -1,0 +1,1294 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iDraw コントロール</title>
+<style>
+:root {
+  --bg: #f4f3ef; --panel: #ffffff; --panel-2: #f8f7f4; --line: #e2dfd6; --line-strong: #cfcabd;
+  --ink: #1d1c19; --ink-2: #5b574e; --ink-3: #8a857a;
+  --accent: #2f5bd3; --accent-ink: #fff; --accent-soft: #e6ecfb;
+  --ok: #1f8a4c; --ok-soft: #e3f3e9; --warn: #a66300; --warn-soft: #fbefd9;
+  --err: #c0362c; --err-soft: #fbe5e3;
+  --radius: 10px; --shadow: 0 1px 2px rgba(20,18,12,.06), 0 1px 0 rgba(20,18,12,.03);
+  --mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #15161a; --panel: #1d1f24; --panel-2: #23262c; --line: #2e3138; --line-strong: #3c4048;
+    --ink: #ecebe7; --ink-2: #b3b0a8; --ink-3: #82807a;
+    --accent: #7b9cff; --accent-ink: #0f1320; --accent-soft: #232c45;
+    --ok: #5cc98a; --ok-soft: #1c3127; --warn: #e3a84a; --warn-soft: #3a2e1a;
+    --err: #f07a70; --err-soft: #3d2222; --shadow: none; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #15161a; --panel: #1d1f24; --panel-2: #23262c; --line: #2e3138; --line-strong: #3c4048;
+  --ink: #ecebe7; --ink-2: #b3b0a8; --ink-3: #82807a;
+  --accent: #7b9cff; --accent-ink: #0f1320; --accent-soft: #232c45;
+  --ok: #5cc98a; --ok-soft: #1c3127; --warn: #e3a84a; --warn-soft: #3a2e1a;
+  --err: #f07a70; --err-soft: #3d2222; --shadow: none; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--ink);
+  font: 14px/1.55 system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", sans-serif;
+}
+button, input, select { font: inherit; color: inherit; }
+.wrap { max-width: 1440px; margin: 0 auto; padding: 16px; }
+
+/* top bar */
+header.top {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px;
+  padding: 12px 16px; background: var(--panel); border: 1px solid var(--line);
+  border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 16px;
+}
+.brand { display: flex; align-items: baseline; gap: 8px; margin-right: auto; }
+.brand h1 { font-size: 17px; margin: 0; letter-spacing: .02em; }
+.brand small { color: var(--ink-3); font-size: 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--panel-2);
+  font-size: 12.5px; white-space: nowrap;
+}
+.chip b { font-weight: 600; }
+.chip .sub { color: var(--ink-3); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-3); flex: none; }
+.dot.ok { background: var(--ok); } .dot.err { background: var(--err); } .dot.warn { background: var(--warn); }
+.dot.busy { background: var(--accent); animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .35; } }
+
+/* layout */
+.grid { display: grid; gap: 16px; grid-template-columns: 300px minmax(0, 1fr) 340px; align-items: start; }
+@media (max-width: 1180px) { .grid { grid-template-columns: 300px minmax(0, 1fr); } .col-job { grid-column: 1 / -1; } }
+@media (max-width: 760px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+.panel > h2 {
+  margin: 0; padding: 12px 16px; font-size: 13px; font-weight: 600; letter-spacing: .04em;
+  border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 8px;
+}
+.panel > h2 .aside { margin-left: auto; font-weight: 400; color: var(--ink-3); letter-spacing: 0; }
+.body { padding: 14px 16px; }
+.body + .body { border-top: 1px solid var(--line); }
+.label { font-size: 12px; color: var(--ink-2); margin: 0 0 8px; font-weight: 600; }
+.hint { font-size: 12px; color: var(--ink-3); margin: 8px 0 0; }
+
+/* buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 36px; padding: 0 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line-strong); background: var(--panel); transition: background .12s, border-color .12s;
+}
+.btn:hover:not(:disabled) { background: var(--panel-2); border-color: var(--ink-3); }
+.btn:focus-visible, input:focus-visible, select:focus-visible, .tab:focus-visible, .card:focus-within {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; font-weight: 600; }
+.btn.primary:hover:not(:disabled) { background: var(--accent); filter: brightness(1.07); }
+.btn.danger { color: var(--err); border-color: color-mix(in srgb, var(--err) 45%, transparent); }
+.btn.danger.solid { background: var(--err); color: #fff; border-color: transparent; font-weight: 600; }
+.btn.small { min-height: 30px; padding: 0 10px; font-size: 12.5px; }
+.btn.ghost { border-color: transparent; background: transparent; }
+.btn.ghost:hover:not(:disabled) { background: var(--panel-2); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.row.fill > .btn { flex: 1; }
+
+/* jog pad */
+.jog { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.jog .btn { min-height: 42px; padding: 0; font-size: 13px; }
+.jog .center { font-size: 12px; }
+.pos-box { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.pos-line { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--ink-2); padding: 2px 0; }
+.pos-line b { color: var(--ink); font-variant-numeric: tabular-nums; font-weight: 600; }
+.steps { margin: 0 0 12px; padding-left: 20px; font-size: 13px; color: var(--ink-2); }
+.steps li + li { margin-top: 2px; }
+.steps b { color: var(--ink); font-weight: 600; }
+.seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; background: transparent; padding: 5px 11px; cursor: pointer; font-size: 12.5px; }
+.seg button + button { border-left: 1px solid var(--line-strong); }
+.seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+
+/* status line inside panels */
+.state { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink-2); margin-top: 10px; min-height: 20px; }
+
+/* settings */
+details.settings summary { cursor: pointer; padding: 12px 16px; font-size: 13px; font-weight: 600; list-style: none; display: flex; align-items: center; gap: 8px; }
+details.settings summary::-webkit-details-marker { display: none; }
+details.settings summary::before { content: "▸"; color: var(--ink-3); transition: transform .15s; }
+details.settings[open] summary::before { transform: rotate(90deg); }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; padding: 0 16px 14px; }
+.field label { display: block; font-size: 11.5px; color: var(--ink-2); margin-bottom: 3px; }
+.field input, .field select {
+  width: 100%; height: 32px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--panel-2);
+}
+.field.wide { grid-column: 1 / -1; }
+
+/* files */
+.tabs {
+  display: flex; gap: 2px; padding: 8px 10px 0; border-bottom: 1px solid var(--line);
+  overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  border: 0; background: transparent; padding: 8px 12px; cursor: pointer; color: var(--ink-2);
+  border-bottom: 2px solid transparent; white-space: nowrap; font-size: 13px;
+}
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+.tab .count { color: var(--ink-3); font-weight: 400; margin-left: 4px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.toolbar .spacer { flex: 1; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 12px; padding: 16px; }
+.card {
+  border: 1px solid var(--line); border-radius: 9px; background: var(--panel); overflow: hidden;
+  display: flex; flex-direction: column; position: relative;
+}
+.card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.thumb {
+  aspect-ratio: 374 / 525; background: #fff; display: grid; place-items: center; border-bottom: 1px solid var(--line);
+  cursor: zoom-in; padding: 6px;
+}
+.thumb img { max-width: 100%; max-height: 100%; }
+.card .meta { padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+.card .name { font-size: 12.5px; word-break: break-all; line-height: 1.35; }
+.card .sub { font-size: 11.5px; color: var(--ink-3); }
+.card .acts { display: flex; gap: 4px; flex-wrap: wrap; }
+.card .order {
+  position: absolute; top: 8px; left: 8px; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px;
+  background: var(--accent); color: var(--accent-ink); font-size: 12px; font-weight: 700; display: grid; place-items: center;
+}
+.card .pick { position: absolute; top: 8px; right: 8px; width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+.json-list { padding: 8px 16px 16px; }
+.json-item { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.json-item:last-child { border-bottom: 0; }
+.json-item .name { flex: 1; min-width: 140px; }
+.json-item input { height: 32px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--panel-2); min-width: 180px; flex: 1; }
+.empty { padding: 32px 16px; text-align: center; color: var(--ink-3); font-size: 13px; }
+.thumb.raster { aspect-ratio: 4 / 3; background: var(--panel-2); }
+.imgopts {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px 12px;
+  padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--panel-2);
+}
+.imgopts .field input, .imgopts .field select { background: var(--panel); }
+.imgopts .field.check-field { display: flex; align-items: flex-end; }
+.imgopts .field.check-field label { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink); margin: 0 0 7px; cursor: pointer; }
+.imgopts .field.check-field input { width: auto; height: auto; accent-color: var(--accent); }
+.imgopts .hint { grid-column: 1 / -1; margin: 0; }
+.range-row { display: flex; align-items: center; gap: 8px; }
+.range-row input[type="range"] { flex: 1; height: auto; padding: 0; accent-color: var(--accent); border: 0; background: transparent; }
+.range-row output { font-variant-numeric: tabular-nums; font-size: 12px; color: var(--ink-2); min-width: 28px; text-align: right; }
+
+/* job */
+.queue { list-style: none; margin: 0; padding: 0; counter-reset: q; max-height: 210px; overflow: auto; }
+.queue li {
+  display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; font-size: 12.5px; counter-increment: q;
+}
+.queue li::before { content: counter(q); color: var(--ink-3); width: 18px; text-align: right; font-variant-numeric: tabular-nums; }
+.queue li.now { background: var(--accent-soft); font-weight: 600; }
+.queue li.done { color: var(--ink-3); text-decoration: line-through; }
+.queue li span { flex: 1; word-break: break-all; }
+.check { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; margin: 6px 0; cursor: pointer; }
+.check input { margin-top: 3px; accent-color: var(--accent); }
+.check .sub { display: block; font-size: 11.5px; color: var(--ink-3); }
+.inline-num { width: 56px; height: 28px; padding: 0 6px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--panel-2); }
+.progress { height: 6px; background: var(--panel-2); border-radius: 3px; overflow: hidden; border: 1px solid var(--line); }
+.progress > div { height: 100%; width: 0; background: var(--accent); transition: width .4s; }
+.jobstate { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--ink-2); margin: 10px 0 6px; }
+.estimate { font-size: 12.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+#job-msg.err { color: var(--err); }
+#job-msg.warn { color: var(--warn); }
+.recover { background: var(--warn-soft); border-bottom: 1px solid var(--line); }
+.recover-title { margin: 0 0 4px; font-weight: 700; color: var(--warn); }
+.recover-where { margin: 0 0 10px; font-size: 12.5px; color: var(--ink); }
+.recover .steps { font-size: 12.5px; }
+.recover .steps li.ok { color: var(--ok); }
+.recover .steps li.ok::marker { content: "✓ "; }
+.job-hint {
+  margin-top: 10px; padding: 10px 12px; border-radius: 8px; font-size: 12.5px; line-height: 1.6;
+  background: var(--err-soft); color: var(--ink); border: 1px solid color-mix(in srgb, var(--err) 25%, transparent);
+}
+.job-hint ul { margin: 4px 0 8px; padding-left: 18px; }
+.job-hint .btn { background: var(--panel); }
+
+/* log */
+.log {
+  font: 12px/1.6 var(--mono); max-height: 340px; min-height: 160px; overflow: auto; padding: 10px 16px;
+  background: var(--panel-2); border-radius: 0 0 var(--radius) var(--radius);
+}
+.log div { display: grid; grid-template-columns: 62px 1fr; gap: 8px; }
+.log time { color: var(--ink-3); }
+.log .ok span { color: var(--ok); } .log .error span { color: var(--err); } .log .warn span { color: var(--warn); }
+.log .debug span { color: var(--ink-3); }
+
+/* banner + toast + dialog */
+.banner {
+  display: none; gap: 10px; align-items: flex-start; padding: 10px 14px; border-radius: var(--radius);
+  background: var(--err-soft); color: var(--err); border: 1px solid color-mix(in srgb, var(--err) 30%, transparent);
+  margin-bottom: 16px; font-size: 13px;
+}
+.banner.show { display: flex; }
+.toast {
+  position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%) translateY(20px); opacity: 0;
+  background: var(--ink); color: var(--bg); padding: 9px 16px; border-radius: 8px; font-size: 13px;
+  transition: opacity .2s, transform .2s; pointer-events: none; max-width: calc(100vw - 32px); z-index: 20;
+}
+.toast.show { opacity: 1; transform: translateX(-50%); }
+dialog { border: 0; padding: 0; border-radius: 12px; background: var(--panel); color: var(--ink); max-width: min(92vw, 760px); }
+dialog::backdrop { background: rgba(10, 10, 10, .55); }
+dialog .dhead { display: flex; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); gap: 8px; font-size: 13px; }
+dialog .dhead span { flex: 1; word-break: break-all; }
+dialog .dbody { background: #fff; padding: 10px; }
+dialog .dbody img { display: block; max-width: 100%; max-height: 78vh; margin: 0 auto; }
+/* plot simulation */
+dialog.sim { width: min(94vw, 1180px); max-width: none; }
+.sim-body { display: grid; grid-template-columns: minmax(0, 1fr) 250px; }
+.sim-stage { background: var(--panel-2); padding: 14px; display: grid; place-items: center; min-height: 300px; border-right: 1px solid var(--line); }
+.sim-stage canvas { display: block; max-width: 100%; max-height: 66vh; box-shadow: 0 1px 3px rgba(0,0,0,.15); border-radius: 2px; }
+.sim-side { padding: 14px 16px; display: flex; flex-direction: column; gap: 14px; font-size: 13px; }
+.sim-stats { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0; }
+.sim-stats dt { color: var(--ink-2); }
+.sim-stats dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.legend { display: grid; gap: 6px; font-size: 12.5px; color: var(--ink-2); }
+.legend span { display: flex; align-items: center; gap: 8px; }
+.legend i { width: 22px; height: 0; border-top: 2px solid #1d1c19; flex: none; }
+.legend i.up { border-top: 2px dashed #e8789a; }
+.legend i.dot { width: 10px; height: 10px; border: 0; border-radius: 50%; background: #c0362c; margin: 0 6px; }
+.legend i.home { width: 10px; height: 10px; border: 2px solid #2f5bd3; border-radius: 2px; margin: 0 6px; }
+.sim-note { font-size: 12px; color: var(--ink-2); background: var(--panel-2); border-radius: 8px; padding: 8px 10px; margin: 0; }
+.sim-controls { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-top: 1px solid var(--line); }
+.sim-controls input[type="range"] { flex: 1; accent-color: var(--accent); }
+.sim-controls .time { font-variant-numeric: tabular-nums; font-size: 12.5px; color: var(--ink-2); min-width: 112px; text-align: right; }
+.sim-controls select { height: 32px; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--panel-2); padding: 0 6px; }
+.sim-loading { color: var(--ink-3); font-size: 13px; }
+
+/* image → line-art preview */
+.ip-stage { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
+.ip-view { position: relative; display: grid; place-items: center; min-height: 360px; }
+.ip-view img { max-width: 100%; max-height: 62vh; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.15); border-radius: 2px; }
+.ip-busy {
+  position: absolute; top: 8px; right: 8px; font-size: 12px; padding: 3px 10px; border-radius: 999px;
+  background: var(--ink); color: var(--bg); opacity: 0; transition: opacity .15s; pointer-events: none;
+}
+.ip-busy.show { opacity: .85; }
+.ip-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ip-info { font-size: 12.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; margin-left: auto; }
+.ip-error { font-size: 12.5px; color: var(--err); }
+.ip-side .imgopts { grid-template-columns: 1fr 1fr; padding: 0; border: 0; background: transparent; }
+.ip-side .imgopts .field:first-child, .ip-side .imgopts .field.full { grid-column: 1 / -1; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><h1>iDraw</h1><small id="host"></small></div>
+    <div class="chips" aria-live="polite">
+      <span class="chip" id="chip-axi"><span class="dot"></span><b>AxiDraw</b><span class="sub">—</span></span>
+      <span class="chip" id="chip-ard"><span class="dot"></span><b>Arduino</b><span class="sub">—</span></span>
+      <span class="chip" id="chip-ink"><span class="dot"></span><b>Inkscape</b><span class="sub">—</span></span>
+      <span class="chip" id="chip-sys"><span class="dot"></span><b>Pi</b><span class="sub">—</span></span>
+      <span class="chip" id="chip-busy"><span class="dot"></span><span class="sub">待機中</span></span>
+    </div>
+    <button class="btn small ghost" id="theme" title="表示テーマを切り替え" aria-label="表示テーマを切り替え">◐</button>
+  </header>
+
+  <div class="banner" id="offline" role="alert">
+    <strong>ラズパイに接続できません。</strong>
+    <span>Webサーバーが止まっているか、ネットワークが切れています。自動で再接続を試みています。</span>
+  </div>
+
+  <div class="grid">
+    <!-- left: manual control -->
+    <div class="col">
+      <section class="panel" aria-labelledby="h-pen">
+        <h2 id="h-pen">ペン</h2>
+        <div class="body">
+          <div class="row fill">
+            <button class="btn" data-axi="pen_up">↑ 上げる</button>
+            <button class="btn" data-axi="pen_down">↓ 下げる</button>
+          </div>
+          <p class="hint">上下が逆に動くときは、下の「設定」でペンの位置を入れ替えます。</p>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="h-move">
+        <h2 id="h-move">移動 <span class="aside">ペンは上げてから</span></h2>
+        <div class="body">
+          <div class="row" style="justify-content: space-between; margin-bottom: 10px;">
+            <span class="label" style="margin: 0;">1回の移動量</span>
+            <div class="seg" role="group" aria-label="移動量">
+              <button data-step="1">1mm</button><button data-step="10" aria-pressed="true">10mm</button><button data-step="50">50mm</button>
+            </div>
+          </div>
+          <div class="jog">
+            <span></span><button class="btn" data-walk="y" data-sign="-1" aria-label="上へ">▲</button><span></span>
+            <button class="btn" data-walk="x" data-sign="-1" aria-label="左へ">◀</button>
+            <button class="btn center" data-axi="home">原点</button>
+            <button class="btn" data-walk="x" data-sign="1" aria-label="右へ">▶</button>
+            <span></span><button class="btn" data-walk="y" data-sign="1" aria-label="下へ">▼</button><span></span>
+          </div>
+          <div class="row fill" style="margin-top: 10px;">
+            <button class="btn small" data-axi="motors_on">モーターON</button>
+            <button class="btn small" data-axi="motors_off">モーターOFF</button>
+          </div>
+          <p class="hint">モーターOFFにすると手でヘッドを動かせます（そのあとは原点合わせをやり直します）。</p>
+          <div class="pos-box">
+            <div class="pos-line"><span>原点からの位置</span><b id="pos-now">—</b></div>
+            <div class="pos-line"><span>描ける範囲（上限）</span><b id="pos-limit">—</b></div>
+            <button class="btn small" data-axi="limit_here" id="limit-here" style="width: 100%; margin-top: 6px;">今の位置を描ける範囲の端にする</button>
+            <p class="hint" style="margin-top: 6px;">原点を合わせたあと、矢印で右下へ少しずつ動かし、これ以上は危ないところで押すと上限になります。上限の外へはジョブでも動きません。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="h-origin">
+        <h2 id="h-origin">原点（描き始めの位置）</h2>
+        <div class="body">
+          <ol class="steps">
+            <li>ヘッドを<b>レールの左端・アームを一番縮めた位置</b>に置く</li>
+            <li>下のボタンを押す</li>
+          </ol>
+          <button class="btn primary" id="origin-paper" style="width: 100%;">紙の角に原点を合わせる</button>
+          <p class="hint" id="origin-desc"></p>
+          <div class="state" id="origin-state"><span class="dot"></span><span>まだ合わせていません</span></div>
+          <button class="btn small ghost" data-axi="origin_here" style="margin-top: 6px;">今の位置をそのまま原点にする</button>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="h-paper">
+        <h2 id="h-paper">紙送り（Arduino）</h2>
+        <div class="body">
+          <button class="btn" id="roll" style="width: 100%;">紙を1枚分送る</button>
+          <div class="state" id="roll-state"><span class="dot"></span><span>まだ送っていません</span></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <details class="settings">
+          <summary>設定</summary>
+          <form id="settings-form" class="fields">
+            <div class="field"><label for="s-up">ペン上の位置 %</label><input id="s-up" name="pen_pos_up" type="number" min="0" max="100"></div>
+            <div class="field"><label for="s-down">ペン下の位置 %</label><input id="s-down" name="pen_pos_down" type="number" min="0" max="100"></div>
+            <div class="field"><label for="s-sd">描く速さ %</label><input id="s-sd" name="speed_pendown" type="number" min="1" max="110"></div>
+            <div class="field"><label for="s-su">移動の速さ %</label><input id="s-su" name="speed_penup" type="number" min="1" max="110"></div>
+            <div class="field"><label for="s-rr">ペンを上げる速さ %</label><input id="s-rr" name="pen_rate_raise" type="number" min="1" max="100"></div>
+            <div class="field"><label for="s-rl">ペンを下げる速さ %</label><input id="s-rl" name="pen_rate_lower" type="number" min="1" max="100"></div>
+            <div class="field"><label for="s-acc">加速度 %</label><input id="s-acc" name="accel" type="number" min="1" max="100"></div>
+            <div class="field"><label for="s-model">機種</label>
+              <select id="s-model" name="model">
+                <option value="1">V2 / V3 / SE/A4</option><option value="2">V3/A3 / SE/A3</option>
+                <option value="3">V3 XLX</option><option value="4">MiniKit</option>
+                <option value="5">SE/A1</option><option value="6">SE/A2</option>
+                <option value="7">V3/B6</option>
+              </select></div>
+            <div class="field"><label for="s-baud">Arduino 通信速度</label>
+              <select id="s-baud" name="arduino_baud"><option>9600</option><option>19200</option><option>57600</option><option>115200</option></select></div>
+            <div class="field"><label for="s-to">紙送りの待ち時間 秒</label><input id="s-to" name="roll_timeout" type="number" min="5" max="600"></div>
+            <div class="field wide"><label for="s-lsrc">描ける範囲（上限）</label>
+              <select id="s-lsrc" name="limit_source">
+                <option value="model">機種の上限を使う</option>
+                <option value="custom">自分で決めた範囲を使う（下の2つ）</option>
+              </select></div>
+            <div class="field"><label for="s-lx">描ける範囲：レール方向 mm</label><input id="s-lx" name="limit_x" type="number" min="10" max="1500" step="1"></div>
+            <div class="field"><label for="s-ly">描ける範囲：アーム方向 mm</label><input id="s-ly" name="limit_y" type="number" min="10" max="1500" step="1"></div>
+            <div class="field wide"><label for="s-reorder">描く順番の最適化</label>
+              <select id="s-reorder" name="reordering">
+                <option value="0">しない（つながった線だけまとめる）</option>
+                <option value="1">ふつう（近い線から順に描く）</option>
+                <option value="2">強め（線を逆向きにも描いて移動を減らす）</option>
+                <option value="4">まったくしない（ファイルの順番どおり）</option>
+              </select></div>
+            <div class="field"><label for="s-ox">紙の角まで：レール方向 mm</label><input id="s-ox" name="paper_offset_x" type="number" min="0" max="300" step="0.5"></div>
+            <div class="field"><label for="s-oy">紙の角まで：アーム方向 mm</label><input id="s-oy" name="paper_offset_y" type="number" min="0" max="300" step="0.5"></div>
+            <div class="field wide row" style="justify-content: flex-end;">
+              <button type="button" class="btn small ghost" id="swap-pen">上下を入れ替え</button>
+              <button class="btn small primary" type="submit">保存</button>
+            </div>
+          </form>
+        </details>
+      </section>
+    </div>
+
+    <!-- center: files -->
+    <div class="col">
+      <section class="panel" aria-labelledby="h-files">
+        <h2 id="h-files">ファイル</h2>
+        <div class="tabs" role="tablist">
+          <button class="tab" role="tab" data-tab="path" aria-selected="true">印刷用（パス化済み）<span class="count" id="c-path"></span></button>
+          <button class="tab" role="tab" data-tab="svg" aria-selected="false">元のSVG<span class="count" id="c-svg"></span></button>
+          <button class="tab" role="tab" data-tab="img" aria-selected="false">画像<span class="count" id="c-img"></span></button>
+          <button class="tab" role="tab" data-tab="json" aria-selected="false">テキスト（JSON）<span class="count" id="c-json"></span></button>
+        </div>
+        <div class="toolbar" id="toolbar"></div>
+        <div id="file-view"></div>
+      </section>
+    </div>
+
+    <!-- right: job + log -->
+    <div class="col col-job">
+      <section class="panel" aria-labelledby="h-job">
+        <h2 id="h-job">描画ジョブ <span class="aside" id="job-count"></span></h2>
+        <div class="body recover" id="recover" hidden>
+          <p class="recover-title">前回のジョブが途中で止まっています</p>
+          <p class="recover-where" id="recover-where"></p>
+          <ol class="steps">
+            <li id="recover-step1">ヘッドをレールの左端・アームを一番縮めた位置に手で戻す</li>
+            <li id="recover-step2">左の「紙の角に原点を合わせる」を押す <span id="recover-origin"></span></li>
+            <li>下のボタンで再開する</li>
+          </ol>
+          <div class="row fill">
+            <button class="btn primary" data-recover="continue" id="recover-continue">続きから再開</button>
+          </div>
+          <div class="row fill" style="margin-top: 6px;">
+            <button class="btn small" data-recover="restart_page">このページを最初から</button>
+            <button class="btn small" data-recover="next_page">次のページから</button>
+          </div>
+          <button class="btn small ghost danger" data-recover="discard" style="margin-top: 6px;">このジョブを破棄する</button>
+        </div>
+        <div class="body">
+          <p class="label">描く順番</p>
+          <ul class="queue" id="queue"></ul>
+          <p class="hint" id="queue-empty">「印刷用」タブでファイルをクリックすると、ここに順番に並びます。</p>
+        </div>
+        <div class="body">
+          <label class="check"><input type="checkbox" id="opt-roll" checked>
+            <span>1枚ごとに紙を送ってから描く<span class="sub">Arduino から complete が返ってから描き始めます</span></span></label>
+          <label class="check"><input type="checkbox" id="opt-dry">
+            <span>ペンを下ろさずに動きだけ試す（空描き）<span class="sub">紙に描かずに、動く範囲や一時停止を確かめられます</span></span></label>
+          <label class="check"><input type="checkbox" id="opt-loop">
+            <span>最後まで描いたら最初から繰り返す<span class="sub">2周目以降は先頭 <input class="inline-num" id="opt-skip" type="number" min="0" value="2" aria-label="飛ばす枚数"> 枚を飛ばす</span></span></label>
+        </div>
+        <div class="body">
+          <div class="row" style="justify-content: space-between;">
+            <button class="btn small" id="estimate">所要時間を見積もる</button>
+            <span class="estimate" id="estimate-out"></span>
+          </div>
+          <div class="jobstate"><span id="job-msg">待機中</span><span id="job-elapsed"></span></div>
+          <div class="progress" aria-hidden="true"><div id="job-bar"></div></div>
+          <div class="job-hint" id="job-hint" hidden></div>
+          <div class="row fill" style="margin-top: 12px;">
+            <button class="btn primary" id="start">描き始める</button>
+            <button class="btn" id="pause" hidden>⏸ 一時停止</button>
+            <button class="btn primary" id="resume" hidden>▶ 再開</button>
+            <button class="btn danger solid" id="stop" hidden>停止</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="h-log">
+        <h2 id="h-log">ログ <span class="aside"><button class="btn small ghost" id="clear-log">表示をクリア</button></span></h2>
+        <div class="log" id="log" role="log" aria-live="polite"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<dialog id="preview">
+  <div class="dhead"><span id="preview-name"></span><button class="btn small" id="preview-close">閉じる</button></div>
+  <div class="dbody"><img id="preview-img" alt=""></div>
+</dialog>
+<dialog id="sim" class="sim" aria-labelledby="sim-name">
+  <div class="dhead"><span id="sim-name"></span><button class="btn small" id="sim-close">閉じる</button></div>
+  <div class="sim-body">
+    <div class="sim-stage"><canvas id="sim-canvas" width="10" height="10" aria-label="描画シミュレーション"></canvas><p class="sim-loading" id="sim-loading" hidden>計算中…</p></div>
+    <div class="sim-side">
+      <dl class="sim-stats">
+        <dt>予想時間</dt><dd id="sim-total">—</dd>
+        <dt>描く線の長さ</dt><dd id="sim-down">—</dd>
+        <dt>ペンを上げた移動</dt><dd id="sim-up">—</dd>
+        <dt>ペンを下ろす回数</dt><dd id="sim-lifts">—</dd>
+      </dl>
+      <div class="legend">
+        <span><i></i>描く線</span>
+        <span><i class="up"></i>ペンを上げて移動</span>
+        <span><i class="dot"></i>今のペンの位置</span>
+        <span><i class="home"></i>原点（描き始め・終わりの位置）</span>
+      </div>
+      <label class="check"><input type="checkbox" id="sim-showup" checked><span>ペンを上げた移動も表示</span></label>
+      <p class="sim-note" id="sim-note" hidden></p>
+      <p class="hint" style="margin:0">時間は今の速さの設定で計算した目安です。灰色の枠は SVG のページ、青い点線の枠は描ける範囲（上限）です。</p>
+    </div>
+  </div>
+  <div class="sim-controls">
+    <button class="btn primary small" id="sim-play" style="min-width: 84px;">▶ 再生</button>
+    <input type="range" id="sim-seek" min="0" max="1000" value="0" aria-label="再生位置">
+    <span class="time" id="sim-time">0:00 / 0:00</span>
+    <select id="sim-speed" aria-label="再生の速さ">
+      <option value="1">実際の速さ</option><option value="5">5倍速</option>
+      <option value="20" selected>20倍速</option><option value="100">100倍速</option>
+    </select>
+  </div>
+</dialog>
+<dialog id="imgprev" class="sim" aria-labelledby="ip-name">
+  <div class="dhead"><span id="ip-name"></span><button class="btn small" id="ip-close">閉じる</button></div>
+  <div class="sim-body">
+    <div class="sim-stage ip-stage">
+      <div class="ip-top">
+        <div class="seg" role="group" aria-label="表示">
+          <button data-ipview="lines" aria-pressed="true">線画</button><button data-ipview="mask" aria-pressed="false">白黒</button><button data-ipview="orig" aria-pressed="false">元の画像</button>
+        </div>
+        <span class="ip-info" id="ip-info"></span>
+      </div>
+      <div class="ip-view">
+        <img id="ip-lines" alt="線画のプレビュー">
+        <img id="ip-mask" alt="白黒にした画像" hidden>
+        <img id="ip-orig" alt="元の画像" hidden>
+        <span class="ip-busy" id="ip-busy">更新中…</span>
+      </div>
+      <span class="ip-error" id="ip-error" hidden></span>
+    </div>
+    <div class="sim-side ip-side">
+      <div id="ip-opts"></div>
+      <p class="hint" style="margin:0">設定を変えると、すぐに左の線画が描き直されます。「白黒」で、どこが線になるか（黒い部分）を確認できます。</p>
+    </div>
+  </div>
+  <div class="sim-controls">
+    <span class="hint" style="margin:0; flex:1">保存すると「印刷用」タブに <b id="ip-out"></b> として入ります（同じ名前は上書き）。</span>
+    <button class="btn" id="ip-reset">設定を初期値に戻す</button>
+    <button class="btn primary" id="ip-save">この設定で変換して保存</button>
+  </div>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const state = { status: null, files: { path: [], svg: [], json: [], img: [] }, tab: 'path', queue: [], step: 10, logAfter: 0, svgPick: new Set(), pendingImgOut: null };
+const IMG_DEFAULTS = { mode: 'outline', threshold: 128, invert: false, width_mm: 150, offset_x: 10, offset_y: 10, spacing: 1.0, rotate: 0 };
+state.imgOpts = { ...IMG_DEFAULTS };
+try { Object.assign(state.imgOpts, JSON.parse(localStorage.getItem('idraw-imgopts') || '{}')); } catch {}
+
+/* theme */
+const root = document.documentElement;
+try { const t = localStorage.getItem('idraw-theme'); if (t) root.dataset.theme = t; } catch {}
+$('#theme').onclick = () => {
+  const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  root.dataset.theme = dark ? 'light' : 'dark';
+  try { localStorage.setItem('idraw-theme', root.dataset.theme); } catch {}
+};
+try { const q = JSON.parse(localStorage.getItem('idraw-queue') || '[]'); if (Array.isArray(q)) state.queue = q; } catch {}
+$('#host').textContent = location.host;
+
+/* helpers */
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600);
+}
+async function api(path, opts = {}) {
+  const init = { method: opts.method || (opts.body !== undefined ? 'POST' : 'GET'), headers: {} };
+  if (opts.body instanceof FormData) init.body = opts.body;
+  else if (opts.body !== undefined) { init.body = JSON.stringify(opts.body); init.headers['Content-Type'] = 'application/json'; }
+  const r = await fetch(path, init);
+  let data = null; try { data = await r.json(); } catch {}
+  if (!r.ok) throw new Error((data && data.error) || `HTTP ${r.status}`);
+  return data;
+}
+async function act(path, body, okMsg) {
+  try { await api(path, { body: body || {} }); if (okMsg) toast(okMsg); pollLog(); }
+  catch (e) { toast(e.message); }
+}
+const fmtSize = b => b < 1024 ? `${b} B` : b < 1048576 ? `${(b / 1024).toFixed(0)} KB` : `${(b / 1048576).toFixed(1)} MB`;
+const fmtDur = s => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+  return h ? `${h}時間${m}分` : m ? `${m}分${String(x).padStart(2, '0')}秒` : `${x}秒`; };
+const fmtTime = t => new Date(t * 1000).toLocaleTimeString('ja-JP', { hour12: false });
+const fmtDate = t => new Date(t * 1000).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+function setChip(id, cls, sub, title) {
+  const c = $(id); $('.dot', c).className = 'dot ' + (cls || ''); $('.sub', c).textContent = sub; c.title = title || '';
+}
+
+/* status */
+let offline = false;
+async function pollStatus() {
+  try {
+    const s = await api('/api/status');
+    state.status = s;
+    if (offline) { offline = false; $('#offline').classList.remove('show'); loadFiles(); }
+    renderStatus(s);
+  } catch {
+    offline = true; $('#offline').classList.add('show');
+  }
+}
+function renderStatus(s) {
+  $('#host').textContent = s.pc_mode ? 'このパソコン（画像の変換とプレビューだけ）' : location.host;
+  const a = s.axidraw;
+  if (!s.devices.axidraw) setChip('#chip-axi', 'err', '未接続', '/dev/axidraw が見つかりません');
+  else if (a.ok === false) setChip('#chip-axi', 'err', '応答なし', a.error);
+  else if (a.ok) setChip('#chip-axi', 'ok', [a.fw && a.fw.replace(/^.*?(\d+\.\d+\.\d+).*$/, 'fw $1'), a.voltage && `${a.voltage}V`].filter(Boolean).join(' · ') || '接続OK', a.fw);
+  else setChip('#chip-axi', 'ok', '接続済み', '/dev/axidraw');
+  const d = s.arduino;
+  const rollLeft = d.started ? `${Math.max(0, Math.floor(s.now - d.started))} / ${Math.round(d.timeout)}秒` : '';
+  if (!s.devices.arduino) setChip('#chip-ard', 'err', '未接続', '/dev/arduino が見つかりません');
+  else if (d.started) setChip('#chip-ard', 'busy', `紙送り中 ${rollLeft}`);
+  else if (d.ok === false) setChip('#chip-ard', 'err', '応答なし', d.message);
+  else if (d.ok) setChip('#chip-ard', 'ok', `${s.settings.arduino_baud}bps · 応答OK`);
+  else setChip('#chip-ard', 'ok', `${s.settings.arduino_baud}bps`, '/dev/arduino');
+  const ink = s.versions.inkscape;
+  setChip('#chip-ink', ink ? 'ok' : (ink === null ? 'err' : ''), ink ? ink.replace('Inkscape ', '') : (ink === null ? '見つかりません' : '確認中'));
+  const sy = s.system; const hot = sy.cpu_temp >= 70;
+  setChip('#chip-sys', hot ? 'warn' : 'ok', `${sy.cpu_temp ?? '—'}℃ · 空き ${sy.disk_free_gb}GB`, `負荷 ${sy.load}`);
+  setChip('#chip-busy', s.busy ? 'busy' : '', s.busy || '待機中');
+
+  // roll state
+  const rs = $('#roll-state');
+  if (d.started) { $('.dot', rs).className = 'dot busy'; $('span:last-child', rs).textContent = `紙送り中（${rollLeft}）`; }
+  else if (d.ok) { $('.dot', rs).className = 'dot ok'; $('span:last-child', rs).textContent = `${d.message}・${fmtTime(d.last)}`; }
+  else if (d.ok === false) { $('.dot', rs).className = 'dot err'; $('span:last-child', rs).textContent = d.message; }
+
+  // disable hardware controls while busy
+  const busy = !!s.busy;
+  $$('[data-axi], [data-walk], #roll, #origin-paper').forEach(b => {
+    const needArd = b.id === 'roll';
+    b.disabled = busy || (needArd ? !s.devices.arduino : !s.devices.axidraw);
+  });
+
+  // origin
+  const o = s.origin, st = s.settings;
+  $('#origin-desc').textContent =
+    `ペンを一番高く上げて紙の角（レール方向 ${st.paper_offset_x}mm・アーム方向 ${st.paper_offset_y}mm 先）へ動き、そこを原点にします。距離は「設定」で変えられます。`;
+  const os_ = $('#origin-state');
+  if (o.set) {
+    $('.dot', os_).className = 'dot ok';
+    $('span:last-child', os_).textContent = (o.kind === 'paper'
+      ? `紙の角に合わせ済み（${o.x}mm, ${o.y}mm）` : '手動で設定済み') + `・${fmtTime(o.at)}`;
+  } else {
+    $('.dot', os_).className = 'dot warn';
+    $('span:last-child', os_).textContent = '未設定：今ヘッドがある場所から描き始めます';
+  }
+  const p = s.position || {};
+  $('#pos-now').textContent = o.set && p.x != null ? `レール ${p.x} mm ・ アーム ${p.y} mm` : (o.set ? '—（動かすと表示）' : '原点を合わせると表示');
+  const L = s.limit || { mm: [st.limit_x, st.limit_y], source: 'custom' };
+  $('#pos-limit').textContent = `${L.mm[0]} × ${L.mm[1]} mm` + (L.source === 'model' ? `（機種 ${L.model_name} の上限）` : '（自分で決めた範囲）');
+  const form_ = $('#settings-form');
+  if (form_.elements.limit_x) {
+    const custom = (form_.elements.limit_source.value || L.source) === 'custom';
+    form_.elements.limit_x.disabled = form_.elements.limit_y.disabled = !custom;
+  }
+  $('#limit-here').disabled = $('#limit-here').disabled || !o.set;
+  const homeBtn = $('[data-axi="home"]');
+  homeBtn.disabled = homeBtn.disabled || !o.set;
+  homeBtn.title = o.set ? '原点に戻る' : '先に原点を合わせてください';
+
+  // job
+  const j = s.job, running = j.running, paused = j.state === 'paused';
+  $('#start').hidden = running || !!j.recovery;
+  $('#pause').hidden = !running || paused; $('#resume').hidden = !paused; $('#stop').hidden = !running;
+  $('#pause').disabled = j.state !== 'running' || /一時停止しています/.test(j.message || '');
+  $('#stop').disabled = j.state === 'stopping';
+  $('#stop').textContent = j.state === 'stopping' ? '停止中…' : '停止';
+  $('#start').disabled = busy || !state.queue.length || !s.devices.axidraw;
+  const runMsg = (j.message || '実行中') + (running && d.started ? `（${rollLeft}）` : '');
+  const labels = { idle: '待機中', running: runMsg, paused: j.message || '一時停止中', stopping: '停止中…', done: '完了しました',
+    stopped: '停止しました', error: `エラー: ${j.message}`, interrupted: '前回のジョブが途中です' };
+  $('#job-msg').textContent = labels[j.state] || j.state;
+  $('#job-msg').classList.toggle('err', j.state === 'error');
+  $('#job-msg').classList.toggle('warn', paused || j.state === 'interrupted');
+  renderRecovery(j.recovery, s.origin);
+  renderJobHint(j);
+  if (!restoredQueue) {
+    restoredQueue = true;
+    if (!state.queue.length && !running && j.files.length) {
+      const have = new Set(state.files.path.map(f => f.name));
+      state.queue = j.files.filter(n => !have.size || have.has(n));
+      saveQueue(); renderFiles();
+    }
+  }
+  $('#job-elapsed').textContent = paused && j.paused_at ? `停止して ${fmtDur(s.now - j.paused_at)}`
+    : running && j.started ? `経過 ${fmtDur(s.now - j.started)}${j.round ? `・${j.round + 1}周目` : ''}` : '';
+  const total = j.files.length || 1;
+  const pct = running ? ((j.index ?? -0.5) + 0.5) / total * 100 : (j.state === 'done' ? 100 : 0);
+  $('#job-bar').style.width = `${Math.max(0, Math.min(100, pct))}%`;
+  renderQueue();
+
+  // settings form (only fill when not being edited)
+  const form = $('#settings-form');
+  if (!form.contains(document.activeElement) && !form.dataset.dirty) {
+    for (const [k, v] of Object.entries(s.settings)) { const el = form.elements[k]; if (el) el.value = v; }
+  }
+}
+
+let restoredQueue = false;
+let hintKey = '';
+function renderJobHint(j) {
+  const box = $('#job-hint');
+  const key = j.state === 'error' ? `${j.source}|${j.message}` : '';
+  if (key === hintKey) return;
+  hintKey = key;
+  if (!key) { box.hidden = true; box.replaceChildren(); return; }
+  const tips = j.source === 'arduino'
+    ? ['Arduino に紙送りのスケッチ（paper_roll）が書き込まれているか',
+       '設定の「Arduino 通信速度」がスケッチと同じか（paper_roll は 115200）',
+       'モーターの電源が入っていて、紙が引っかかっていないか']
+    : ['AxiDraw の電源と USB ケーブル', '描くファイルが「印刷用」タブにあるか'];
+  const p = document.createElement('div'); p.textContent = '次を確認してから、もう一度「描き始める」を押してください。';
+  const ul = document.createElement('ul');
+  for (const t of tips) { const li = document.createElement('li'); li.textContent = t; ul.append(li); }
+  const row = document.createElement('div'); row.className = 'row';
+  if (j.source === 'arduino') {
+    row.append(btn('紙送りだけ試す', '', () => $('#roll').click()),
+      btn('設定を開く', 'ghost', () => {
+        const det = $('details.settings'); det.open = true; det.scrollIntoView({ block: 'nearest' }); $('#s-baud').focus();
+      }));
+  } else {
+    row.append(btn('AxiDraw を再確認', '', () => act('/api/axidraw/check', {}, 'AxiDraw を確認しています…')));
+  }
+  box.replaceChildren(p, ul, row); box.hidden = false;
+}
+
+/* log */
+async function pollLog() {
+  try {
+    const items = await api(`/api/log?after=${state.logAfter}`);
+    if (!items.length) return;
+    const box = $('#log'); const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 30;
+    for (const e of items) {
+      const row = document.createElement('div'); row.className = e.level;
+      const t = document.createElement('time'); t.textContent = fmtTime(e.t);
+      const m = document.createElement('span'); m.textContent = e.msg;
+      row.append(t, m); box.append(row);
+      state.logAfter = e.id;
+      if (/完了|失敗|削除|アップロード/.test(e.msg)) loadFilesSoon();
+      if (state.pendingImgOut && e.msg.includes('画像 → 線に変換')) {
+        if (e.level === 'ok') { const out = state.pendingImgOut; setTimeout(() => { selectTab('path'); toast(`${out} ができました`); }, 600); }
+        if (e.level !== 'info') state.pendingImgOut = null;
+      }
+    }
+    while (box.children.length > 400) box.firstChild.remove();
+    if (atBottom) box.scrollTop = box.scrollHeight;
+  } catch {}
+}
+$('#clear-log').onclick = () => { $('#log').replaceChildren(); };
+
+/* files */
+let filesTimer;
+function loadFilesSoon() { clearTimeout(filesTimer); filesTimer = setTimeout(loadFiles, 400); }
+async function loadFiles() {
+  try { state.files = await api('/api/files'); } catch { return; }
+  for (const k of ['path', 'svg', 'json', 'img']) $(`#c-${k}`).textContent = (state.files[k] || []).length;
+  const names = new Set(state.files.path.map(f => f.name));
+  const q = state.queue.filter(n => names.has(n));
+  if (q.length !== state.queue.length) { state.queue = q; saveQueue(); }
+  renderFiles(); renderQueue();
+}
+function selectTab(name) {
+  state.tab = name;
+  $$('.tab').forEach(x => x.setAttribute('aria-selected', x.dataset.tab === name));
+  renderFiles();
+}
+$$('.tab').forEach(t => t.onclick = () => selectTab(t.dataset.tab));
+
+function imgOptions(onChange) {
+  const o = state.imgOpts;
+  const changed = () => { saveImgOpts(); onChange && onChange(); };
+  const box = document.createElement('form'); box.className = 'imgopts'; box.onsubmit = e => e.preventDefault();
+  const field = (label, input, cls) => { const f = document.createElement('div'); f.className = 'field' + (cls ? ' ' + cls : ''); const l = document.createElement('label'); l.textContent = label; f.append(l, input); return f; };
+  const num = (key, min, max, step) => { const i = document.createElement('input'); i.type = 'number'; i.min = min; i.max = max; i.step = step; i.value = o[key];
+    i.oninput = () => { const v = +i.value; if (i.value !== '' && v >= min && v <= max) { o[key] = v; changed(); } }; return i; };
+  const mode = document.createElement('select');
+  for (const [v, t] of [['outline', '輪郭（線画）'], ['hatch', '塗りつぶし（線で塗る）'], ['both', '輪郭＋塗りつぶし']]) {
+    const op = document.createElement('option'); op.value = v; op.textContent = t; mode.append(op);
+  }
+  mode.value = o.mode; mode.onchange = () => { o.mode = mode.value; changed(); renderImgOpts(); };
+  const thr = document.createElement('div'); thr.className = 'range-row';
+  const rng = document.createElement('input'); rng.type = 'range'; rng.min = 1; rng.max = 254; rng.value = o.threshold; rng.setAttribute('aria-label', '白黒の境目');
+  const out = document.createElement('output'); out.textContent = o.threshold;
+  rng.oninput = () => { o.threshold = +rng.value; out.textContent = rng.value; changed(); };
+  thr.append(rng, out);
+  const inv = document.createElement('div'); inv.className = 'field check-field full';
+  const invL = document.createElement('label'); const invI = document.createElement('input'); invI.type = 'checkbox'; invI.checked = o.invert;
+  invI.onchange = () => { o.invert = invI.checked; changed(); };
+  invL.append(invI, '白黒を反転（白い部分を線にする）'); inv.append(invL);
+  // rotation (clockwise)
+  const rot = document.createElement('div'); rot.className = 'seg'; rot.setAttribute('role', 'group'); rot.setAttribute('aria-label', '回転');
+  for (const d of [0, 90, 180, 270]) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = `${d}°`;
+    b.setAttribute('aria-pressed', (o.rotate || 0) === d);
+    b.onclick = () => { o.rotate = d; changed(); renderImgOpts(); };
+    rot.append(b);
+  }
+  box.append(field('描き方', mode), field('回転（時計回り）', rot, 'full'),
+    field('白黒の境目（大きいほど黒い部分が増える）', thr, 'full'), inv);
+  if (o.mode !== 'outline') box.append(field('塗りの線の間隔 mm（小さいほど濃い）', num('spacing', 0.2, 20, 0.1), 'full'));
+  const fit = document.createElement('button'); fit.type = 'button'; fit.className = 'btn small'; fit.textContent = '描ける範囲いっぱいに合わせる';
+  fit.style.marginTop = '6px'; fit.onclick = fitImgToLimit;
+  const wf = field('幅 mm', num('width_mm', 5, 800, 1), 'full'); wf.append(fit);
+  box.append(wf, field('左からの位置 mm', num('offset_x', 0, 500, 1)), field('上からの位置 mm', num('offset_y', 0, 500, 1)));
+  const h = document.createElement('p'); h.className = 'hint';
+  h.textContent = '位置は原点（紙の角）からの距離です。高さは画像の縦横比で自動で決まります。';
+  box.append(h);
+  return box;
+}
+function fitImgToLimit() {
+  const L = state.status?.limit, i = ip.info, o = state.imgOpts;
+  if (!L || !i) { toast('プレビューが出てから押してください'); return; }
+  const availX = L.mm[0] - o.offset_x, availY = L.mm[1] - o.offset_y;
+  if (availX <= 5 || availY <= 5) { toast('位置が描ける範囲の外です'); return; }
+  const aspect = i.px[1] / i.px[0];                       // height / width after rotation
+  o.width_mm = Math.max(5, Math.floor(Math.min(availX, availY / aspect)));
+  saveImgOpts(); renderImgOpts(); updateImgPrev();
+}
+
+/* the line art placed inside the drawable area (what the plotter will actually do) */
+function stageSvg(svg, info, lim) {
+  const inner = svg.slice(svg.indexOf('<g'), svg.lastIndexOf('</svg>'));
+  const [bx0, by0, bx1, by1] = info.bbox_mm;
+  const W = Math.max(lim[0], bx1), H = Math.max(lim[1], by1), pad = Math.max(W, H) * 0.03;
+  const over = { right: Math.max(0, bx1 - lim[0]), bottom: Math.max(0, by1 - lim[1]) };
+  const fs = Math.max(W, H) * 0.018;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-pad} ${-pad} ${W + 2 * pad} ${H + 2 * pad}" width="${(W + 2 * pad) * 3}" height="${(H + 2 * pad) * 3}">
+  <style>.ov path{stroke:#d3322b!important;stroke-width:0.6!important}</style>
+  <defs><clipPath id="outside"><path clip-rule="evenodd" d="M${-pad} ${-pad}H${W + pad}V${H + pad}H${-pad}Z M0 0V${lim[1]}H${lim[0]}V0Z"/></clipPath></defs>
+  <rect x="${-pad}" y="${-pad}" width="${W + 2 * pad}" height="${H + 2 * pad}" fill="#ebe8e1"/>
+  <rect x="0" y="0" width="${lim[0]}" height="${lim[1]}" fill="#fff" stroke="#2f5bd3" stroke-width="0.6" stroke-dasharray="3 2"/>
+  ${inner}
+  <g class="ov" clip-path="url(#outside)">${inner}</g>
+  <rect x="-2.5" y="-2.5" width="5" height="5" fill="none" stroke="#2f5bd3" stroke-width="0.8"/>
+  <text x="4" y="${-pad * 0.25}" font-size="${fs}" fill="#2f5bd3" font-family="sans-serif">原点（紙の角）</text>
+  <text x="${lim[0]}" y="${lim[1] + fs * 1.2}" font-size="${fs}" fill="#2f5bd3" text-anchor="end" font-family="sans-serif">描ける範囲 ${lim[0]}×${lim[1]} mm</text>
+  <text x="${lim[0] / 2}" y="${-pad * 0.25}" font-size="${fs}" fill="#8a857a" text-anchor="middle" font-family="sans-serif">→ レール方向（ヘッドが原点から離れる向き）・紙はこの逆 ← に流れる</text>
+</svg>`;
+}
+function saveImgOpts() { try { localStorage.setItem('idraw-imgopts', JSON.stringify(state.imgOpts)); } catch {} }
+
+/* image → line-art live preview */
+const ip = { name: null, seq: 0, timer: 0, url: null, view: 'lines' };
+function renderImgOpts() { $('#ip-opts').replaceChildren(imgOptions(scheduleImgPrev)); }
+function openImgPrev(name) {
+  ip.name = name;
+  $('#ip-name').textContent = `${name} を線画にする`;
+  $('#ip-out').textContent = `img_${name.replace(/\.[^.]+$/, '')}.svg`;
+  $('#ip-orig').src = `/files/img/${encodeURIComponent(name)}`;
+  $('#ip-lines').removeAttribute('src'); $('#ip-mask').removeAttribute('src');
+  $('#ip-info').textContent = ''; $('#ip-error').hidden = true;
+  setIpView('lines');
+  renderImgOpts();
+  $('#imgprev').showModal();
+  updateImgPrev();
+}
+function setIpView(v) {
+  ip.view = v;
+  $$('[data-ipview]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ipview === v));
+  $('#ip-lines').hidden = v !== 'lines'; $('#ip-mask').hidden = v !== 'mask'; $('#ip-orig').hidden = v !== 'orig';
+}
+$$('[data-ipview]').forEach(b => b.onclick = () => setIpView(b.dataset.ipview));
+function scheduleImgPrev() { clearTimeout(ip.timer); ip.timer = setTimeout(updateImgPrev, 300); }
+async function updateImgPrev() {
+  if (!ip.name) return;
+  const my = ++ip.seq;
+  $('#ip-busy').classList.add('show');
+  try {
+    const r = await api('/api/convert/image/preview', { body: { file: ip.name, ...state.imgOpts } });
+    if (my !== ip.seq) return;                       // a newer request is on its way
+    const i = r.info; ip.info = i;
+    const lim = state.status?.limit?.mm || [864, 594];
+    if (ip.url) URL.revokeObjectURL(ip.url);
+    ip.url = URL.createObjectURL(new Blob([stageSvg(r.svg, i, lim)], { type: 'image/svg+xml' }));
+    $('#ip-lines').src = ip.url;
+    $('#ip-mask').src = `data:image/png;base64,${r.mask_png}`;
+    const overR = Math.max(0, i.bbox_mm[2] - lim[0]), overB = Math.max(0, i.bbox_mm[3] - lim[1]);
+    $('#ip-info').textContent = `線 ${i.paths.toLocaleString()} 本 ・ ${i.width_mm}×${i.height_mm} mm ・ 黒い部分 ${Math.round(i.ink_ratio * 100)}%`;
+    const msgs = [];
+    if (!i.paths) msgs.push('描く線がありません。白黒の境目を変えるか、反転してみてください。');
+    if (overR || overB) msgs.push(`描ける範囲から${overR ? ` 右に ${overR.toFixed(0)} mm` : ''}${overB ? ` 下に ${overB.toFixed(0)} mm` : ''} はみ出しています（赤い線）。はみ出した部分は描かれません。「描ける範囲いっぱいに合わせる」で収まります。`);
+    $('#ip-error').hidden = !msgs.length;
+    $('#ip-error').textContent = msgs.join(' ');
+  } catch (e) {
+    if (my !== ip.seq) return;
+    $('#ip-error').hidden = false; $('#ip-error').textContent = e.message;
+  } finally {
+    if (my === ip.seq) $('#ip-busy').classList.remove('show');
+  }
+}
+$('#ip-close').onclick = () => $('#imgprev').close();
+$('#imgprev').addEventListener('close', () => { ip.name = null; ip.seq++; });
+$('#imgprev').onclick = e => { if (e.target.id === 'imgprev') $('#imgprev').close(); };
+$('#ip-reset').onclick = () => { state.imgOpts = { ...IMG_DEFAULTS }; saveImgOpts(); renderImgOpts(); updateImgPrev(); };
+$('#ip-save').onclick = async () => {
+  try {
+    const r = await api('/api/convert/image', { body: { file: ip.name, ...state.imgOpts } });
+    state.pendingImgOut = r.output; $('#imgprev').close(); toast('変換して保存しています…'); pollLog();
+  } catch (e) { toast(e.message); }
+};
+const UPLOAD_EXTS = { json: ['.json'], img: ['.png', '.jpg', '.jpeg', '.webp', '.bmp', '.gif'], svg: ['.svg'], path: ['.svg'] };
+function uploadButton(kind, label, folder = false) {
+  const lab = document.createElement('label'); lab.className = 'btn small' + (folder ? ' ghost' : ''); lab.textContent = label; lab.tabIndex = 0;
+  const inp = document.createElement('input'); inp.type = 'file';
+  inp.accept = kind === 'json' ? '.json,application/json' : kind === 'img' ? '.png,.jpg,.jpeg,.webp,.bmp,.gif,image/*' : '.svg,image/svg+xml';
+  inp.multiple = true; inp.className = 'sr';
+  if (folder) { inp.webkitdirectory = true; }     // pick a whole folder (sub-folders included)
+  inp.onchange = async () => {
+    const all = [...inp.files];
+    const files = all.filter(f => UPLOAD_EXTS[kind].some(e => f.name.toLowerCase().endsWith(e)) && !f.name.startsWith('.'));
+    if (folder && !files.length) { toast(`このフォルダに ${UPLOAD_EXTS[kind].join(' / ')} のファイルがありません`); inp.value = ''; return; }
+    let ok = 0, ng = 0;
+    for (const [i, f] of files.entries()) {
+      if (files.length > 1) toast(`アップロード中… ${i + 1} / ${files.length}`);
+      const fd = new FormData(); fd.append('file', f);
+      try { await api(`/api/files/${kind}`, { body: fd }); ok++; } catch (e) { ng++; toast(`${f.name}: ${e.message}`); }
+    }
+    if (files.length > 1) toast(`${ok} 件アップロードしました` + (ng ? `（${ng} 件失敗）` : '') + (all.length > files.length ? `・対象外 ${all.length - files.length} 件はスキップ` : ''));
+    inp.value = ''; loadFiles(); pollLog();
+  };
+  lab.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); inp.click(); } };
+  lab.append(inp); return lab;
+}
+function btn(label, cls, fn) { const b = document.createElement('button'); b.className = 'btn small ' + (cls || ''); b.textContent = label; b.onclick = fn; return b; }
+function renderFiles() {
+  const tb = $('#toolbar'), view = $('#file-view'); tb.replaceChildren(); view.replaceChildren();
+  const kind = state.tab, list = state.files[kind];
+  if (kind === 'path') {
+    const n = document.createElement('span'); n.className = 'hint'; n.style.margin = 0;
+    n.textContent = 'AxiDraw はこのタブのファイルだけを描きます。';
+    const sp = document.createElement('span'); sp.className = 'spacer';
+    tb.append(uploadButton('path', '線の SVG を追加'), uploadButton('path', 'フォルダごと', true), n, sp,
+      btn('すべて追加', '', () => { state.queue = list.map(f => f.name); saveQueue(); renderFiles(); renderQueue(); }),
+      btn('選択を解除', 'ghost', () => { state.queue = []; saveQueue(); renderFiles(); renderQueue(); }));
+  } else if (kind === 'svg') {
+    const sp = document.createElement('span'); sp.className = 'spacer';
+    const picked = [...state.svgPick].filter(n => list.some(f => f.name === n));
+    tb.append(uploadButton('svg', 'SVG をアップロード'), uploadButton('svg', 'フォルダごと', true), sp,
+      btn(picked.length ? `選んだ ${picked.length} 件をパス化` : 'すべてパス化', 'primary', () =>
+        act('/api/convert/svg', { files: picked }, 'パス化を始めました（数十秒かかります）')));
+  } else if (kind === 'img') {
+    const n = document.createElement('span'); n.className = 'hint'; n.style.margin = 0;
+    n.textContent = '「プレビューして変換」で線画を見ながら調整できます。';
+    const sp = document.createElement('span'); sp.className = 'spacer';
+    tb.append(uploadButton('img', '画像をアップロード'), uploadButton('img', 'フォルダごと', true), n, sp,
+      btn('全部まとめて変換', '', async () => {
+        if (!list.length) return;
+        if (!confirm(`${list.length} 枚の画像を、今の設定（最後にプレビューで使った設定）でまとめて線画にします。\n同じ名前の印刷用ファイルは上書きされます。よろしいですか？`)) return;
+        try { await api('/api/convert/images', { body: { files: list.map(f => f.name), ...state.imgOpts } }); toast('まとめて変換しています…'); pollLog(); }
+        catch (e) { toast(e.message); }
+      }));
+  } else {
+    tb.append(uploadButton('json', 'JSON をアップロード'));
+    const n = document.createElement('span'); n.className = 'hint'; n.style.margin = 0;
+    n.textContent = '文字のリストから A3 用の SVG を作り、「元のSVG」に保存します。';
+    tb.append(n);
+  }
+  if (!list.length) {
+    const e = document.createElement('div'); e.className = 'empty';
+    e.textContent = kind === 'path' ? 'まだ印刷用ファイルがありません。「元のSVG」タブでパス化するか、「画像」タブで変換してください。'
+      : kind === 'svg' ? 'SVG がありません。アップロードするか、テキストから生成してください。'
+      : kind === 'img' ? '画像がありません。「画像をアップロード」から追加してください。' : 'JSON がありません。';
+    view.append(e); return;
+  }
+  if (kind === 'json') {
+    const wrap = document.createElement('div'); wrap.className = 'json-list';
+    for (const f of list) {
+      const it = document.createElement('div'); it.className = 'json-item';
+      const nm = document.createElement('div'); nm.className = 'name';
+      nm.innerHTML = `<div></div><div class="hint" style="margin:0"></div>`;
+      nm.firstChild.textContent = f.name; nm.lastChild.textContent = `${fmtSize(f.size)} · ${fmtDate(f.mtime)}`;
+      const inp = document.createElement('input'); inp.placeholder = '見出し（空なら既定: Self-confessed-critic）'; inp.setAttribute('aria-label', `${f.name} の見出し`);
+      it.append(nm, inp,
+        btn('SVG を生成', 'primary', () => act('/api/convert/json', { file: f.name, header: inp.value }, 'SVG の生成を始めました')),
+        btn('削除', 'ghost danger', () => delFile('json', f.name)));
+      wrap.append(it);
+    }
+    view.append(wrap); return;
+  }
+  const grid = document.createElement('div'); grid.className = 'cards';
+  for (const f of list) {
+    const c = document.createElement('div'); c.className = 'card';
+    const url = `/files/${kind}/${encodeURIComponent(f.name)}?v=${f.mtime}`;
+    const th = document.createElement('div'); th.className = 'thumb' + (kind === 'img' ? ' raster' : '');
+    const img = document.createElement('img'); img.loading = 'lazy'; img.alt = f.name; img.src = url; th.append(img);
+    th.onclick = () => openPreview(f.name, url);
+    const meta = document.createElement('div'); meta.className = 'meta';
+    const nm = document.createElement('div'); nm.className = 'name'; nm.textContent = f.name;
+    const sub = document.createElement('div'); sub.className = 'sub'; sub.textContent = `${fmtSize(f.size)} · ${fmtDate(f.mtime)}`;
+    const acts = document.createElement('div'); acts.className = 'acts';
+    meta.append(nm, sub, acts); c.append(th, meta);
+    if (kind === 'path') {
+      const idx = state.queue.indexOf(f.name);
+      if (idx >= 0) { c.classList.add('selected'); const o = document.createElement('span'); o.className = 'order'; o.textContent = idx + 1; c.append(o); }
+      acts.append(btn(idx >= 0 ? 'ジョブから外す' : 'ジョブに追加', idx >= 0 ? '' : 'primary', () => toggleQueue(f.name)));
+      acts.append(btn('▶ 動きを再生', '', () => openSim(f.name)));
+    } else if (kind === 'img') {
+      acts.append(btn('プレビューして変換', 'primary', () => openImgPrev(f.name)));
+    } else {
+      const pick = document.createElement('input'); pick.type = 'checkbox'; pick.className = 'pick'; pick.checked = state.svgPick.has(f.name);
+      pick.setAttribute('aria-label', `${f.name} を選ぶ`);
+      pick.onchange = () => { pick.checked ? state.svgPick.add(f.name) : state.svgPick.delete(f.name); c.classList.toggle('selected', pick.checked); renderFiles(); };
+      if (pick.checked) c.classList.add('selected');
+      c.append(pick);
+      acts.append(btn('パス化', '', () => act('/api/convert/svg', { files: [f.name] }, 'パス化を始めました')));
+    }
+    acts.append(btn('削除', 'ghost danger', () => delFile(kind, f.name)));
+    grid.append(c);
+  }
+  view.append(grid);
+}
+async function delFile(kind, name) {
+  if (!confirm(`${name} を削除しますか？元に戻せません。`)) return;
+  try { await api(`/api/files/${kind}/${encodeURIComponent(name)}`, { method: 'DELETE' }); state.svgPick.delete(name); loadFiles(); pollLog(); }
+  catch (e) { toast(e.message); }
+}
+function openPreview(name, url) { $('#preview-name').textContent = name; $('#preview-img').src = url; $('#preview').showModal(); }
+$('#preview-close').onclick = () => $('#preview').close();
+$('#preview').onclick = e => { if (e.target.id === 'preview') $('#preview').close(); };
+
+/* plot simulation */
+const sim = { data: null, segs: [], T: 0, t: 0, playing: false, raf: 0, last: 0, done: 0, off: null, scale: 1, ox: 0, oy: 0 };
+const PEN_LIFT_COST = 0.4;   // relative weight for each pen lift/lower (seconds-ish before scaling)
+
+async function openSim(name) {
+  stopSim();
+  $('#sim-name').textContent = `${name} の描画シミュレーション`;
+  $('#sim-loading').hidden = false; $('#sim-canvas').hidden = true;
+  for (const id of ['sim-total', 'sim-down', 'sim-up', 'sim-lifts']) $('#' + id).textContent = '—';
+  $('#sim').showModal();
+  try {
+    const r = await api('/api/preview', { body: { file: name } });
+    buildSim(r);
+  } catch (e) { $('#sim').close(); toast(e.message); }
+  finally { $('#sim-loading').hidden = true; $('#sim-canvas').hidden = false; }
+}
+
+function buildSim(r) {
+  sim.data = r;
+  const vDown = Math.max(1, r.speeds.down), vUp = Math.max(1, r.speeds.up);
+  let acc = 0;
+  sim.segs = r.segments.map(s => {
+    const cum = [0];
+    for (let i = 1; i < s.pts.length; i++) cum.push(cum[i - 1] + Math.hypot(s.pts[i][0] - s.pts[i - 1][0], s.pts[i][1] - s.pts[i - 1][1]));
+    const len = cum[cum.length - 1];
+    const w = len / (s.pen === 'down' ? vDown : vUp) + (s.pen === 'down' ? PEN_LIFT_COST : 0);
+    const seg = { pen: s.pen, pts: s.pts, cum, len, w0: acc, w1: acc + w };
+    acc += w; return seg;
+  });
+  const k = acc > 0 ? r.seconds / acc : 0;          // scale weights to pyaxidraw's own estimate
+  for (const s of sim.segs) { s.t0 = s.w0 * k; s.t1 = s.w1 * k; }
+  sim.T = r.seconds;
+
+  const downM = r.pendown_m, upM = Math.max(0, r.total_m - r.pendown_m);
+  $('#sim-total').textContent = fmtDur(r.seconds);
+  $('#sim-down').textContent = `${downM.toFixed(2)} m`;
+  $('#sim-up').textContent = `${upM.toFixed(2)} m`;
+  $('#sim-lifts').textContent = `${r.pen_lifts} 回`;
+  const note = $('#sim-note');
+  const notes = [];
+  if (r.clipped) notes.push(`⚠ 描ける範囲（${r.limit_mm[0]}×${r.limit_mm[1]} mm）の外に出る部分があります。その部分はヘッドを動かさないので描かれません。`);
+  if (r.rotated) notes.push('縦長のページなので、プロッターは 90° 回して描きます。原点（青い四角）がページの右上にあるのはそのためです。');
+  note.hidden = !notes.length;
+  note.textContent = notes.join('\n');
+  note.style.whiteSpace = 'pre-line';
+  note.style.color = r.clipped ? 'var(--err)' : '';
+
+  // world bounds = page ∪ drawable area ∪ every point, plus a little margin
+  let x0 = 0, y0 = 0, x1 = r.page_mm[0], y1 = r.page_mm[1];
+  if (!r.rotated && r.limit_mm) { x1 = Math.max(x1, r.limit_mm[0]); y1 = Math.max(y1, r.limit_mm[1]); }
+  for (const s of r.segments) for (const [x, y] of s.pts) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  const pad = Math.max(x1 - x0, y1 - y0) * 0.03;
+  x0 -= pad; y0 -= pad; x1 += pad; y1 += pad;
+  const cv = $('#sim-canvas'), dpr = window.devicePixelRatio || 1;
+  const maxW = Math.min(880, window.innerWidth * 0.94 - 300), maxH = window.innerHeight * 0.64;
+  const sc = Math.min(maxW / (x1 - x0), maxH / (y1 - y0));
+  const cssW = Math.round((x1 - x0) * sc), cssH = Math.round((y1 - y0) * sc);
+  cv.style.width = cssW + 'px'; cv.style.height = cssH + 'px';
+  cv.width = Math.round(cssW * dpr); cv.height = Math.round(cssH * dpr);
+  sim.scale = sc * dpr; sim.ox = -x0; sim.oy = -y0;
+  sim.off = document.createElement('canvas'); sim.off.width = cv.width; sim.off.height = cv.height;
+  sim.t = 0; sim.done = 0;
+  drawSim(true);
+}
+
+const P = (x, y) => [(x + sim.ox) * sim.scale, (y + sim.oy) * sim.scale];
+function strokeSeg(ctx, s, upto) {           // upto = length along the segment to draw
+  const up = s.pen === 'up';
+  if (up && !$('#sim-showup').checked) return;
+  ctx.save();
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.strokeStyle = up ? '#e8789a' : '#1d1c19';
+  ctx.lineWidth = (up ? 1 : 1.6) * (window.devicePixelRatio || 1);
+  ctx.setLineDash(up ? [4 * (window.devicePixelRatio || 1), 4 * (window.devicePixelRatio || 1)] : []);
+  ctx.beginPath(); ctx.moveTo(...P(...s.pts[0]));
+  for (let i = 1; i < s.pts.length; i++) {
+    if (s.cum[i] <= upto) { ctx.lineTo(...P(...s.pts[i])); continue; }
+    const f = (upto - s.cum[i - 1]) / (s.cum[i] - s.cum[i - 1] || 1);
+    const a = s.pts[i - 1], b = s.pts[i];
+    ctx.lineTo(...P(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f)); break;
+  }
+  ctx.stroke(); ctx.restore();
+}
+function posAt(s, upto) {
+  for (let i = 1; i < s.pts.length; i++) {
+    if (s.cum[i] >= upto) {
+      const f = (upto - s.cum[i - 1]) / (s.cum[i] - s.cum[i - 1] || 1), a = s.pts[i - 1], b = s.pts[i];
+      return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+    }
+  }
+  return s.pts[s.pts.length - 1];
+}
+
+function drawSim(reset) {
+  if (!sim.data) return;
+  const cv = $('#sim-canvas'), ctx = cv.getContext('2d'), off = sim.off.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  if (reset) { off.clearRect(0, 0, sim.off.width, sim.off.height); sim.done = 0; }
+  while (sim.done < sim.segs.length && sim.segs[sim.done].t1 <= sim.t) { const s = sim.segs[sim.done]; strokeSeg(off, s, s.len); sim.done++; }
+
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, cv.width, cv.height);
+  const [px0, py0] = P(0, 0), [px1, py1] = P(...sim.data.page_mm);
+  ctx.strokeStyle = '#c9c4b8'; ctx.lineWidth = dpr; ctx.setLineDash([]); ctx.strokeRect(px0, py0, px1 - px0, py1 - py0);
+  if (!sim.data.rotated && sim.data.limit_mm) {             // drawable area (safety limit)
+    const [lx, ly] = P(...sim.data.limit_mm);
+    ctx.strokeStyle = '#2f5bd3'; ctx.setLineDash([6 * dpr, 4 * dpr]); ctx.lineWidth = 1.2 * dpr;
+    ctx.strokeRect(px0, py0, lx - px0, ly - py0); ctx.setLineDash([]);
+  }
+  ctx.drawImage(sim.off, 0, 0);
+
+  let pen = sim.data.home, down = false;
+  const cur = sim.segs[sim.done];
+  if (cur && sim.t > cur.t0) {
+    const upto = cur.len * Math.min(1, (sim.t - cur.t0) / (cur.t1 - cur.t0 || 1));
+    strokeSeg(ctx, cur, upto); pen = posAt(cur, upto); down = cur.pen === 'down';
+  } else if (sim.done > 0) {
+    const prev = sim.segs[sim.done - 1]; pen = prev.pts[prev.pts.length - 1];
+  }
+  const [hx, hy] = P(...sim.data.home);           // origin marker
+  ctx.strokeStyle = '#2f5bd3'; ctx.lineWidth = 2 * dpr; ctx.strokeRect(hx - 5 * dpr, hy - 5 * dpr, 10 * dpr, 10 * dpr);
+  const [qx, qy] = P(...pen);                     // pen tip
+  ctx.beginPath(); ctx.arc(qx, qy, (down ? 5 : 4) * dpr, 0, Math.PI * 2);
+  if (down) { ctx.fillStyle = '#c0362c'; ctx.fill(); } else { ctx.strokeStyle = '#c0362c'; ctx.lineWidth = 2 * dpr; ctx.stroke(); }
+
+  $('#sim-seek').value = sim.T ? Math.round(sim.t / sim.T * 1000) : 0;
+  $('#sim-time').textContent = `${fmtClock(sim.t)} / ${fmtClock(sim.T)}`;
+}
+const fmtClock = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+  return (h ? `${h}:${String(m).padStart(2, '0')}` : `${m}`) + `:${String(x).padStart(2, '0')}`; };
+
+function simTick(now) {
+  if (!sim.playing) return;
+  const dt = (now - sim.last) / 1000; sim.last = now;
+  sim.t = Math.min(sim.T, sim.t + dt * +$('#sim-speed').value);
+  drawSim(false);
+  if (sim.t >= sim.T) { stopSim(); return; }
+  sim.raf = requestAnimationFrame(simTick);
+}
+function playSim() {
+  if (!sim.data) return;
+  if (sim.t >= sim.T) { sim.t = 0; drawSim(true); }
+  sim.playing = true; sim.last = performance.now(); $('#sim-play').textContent = '⏸ 一時停止';
+  sim.raf = requestAnimationFrame(simTick);
+}
+function stopSim() { sim.playing = false; cancelAnimationFrame(sim.raf); $('#sim-play').textContent = '▶ 再生'; }
+$('#sim-play').onclick = () => sim.playing ? stopSim() : playSim();
+$('#sim-seek').oninput = e => { const t = +e.target.value / 1000 * sim.T; const back = t < sim.t; sim.t = t; drawSim(back); };
+$('#sim-showup').onchange = () => drawSim(true);
+$('#sim-close').onclick = () => $('#sim').close();
+$('#sim').addEventListener('close', stopSim);
+$('#sim').onclick = e => { if (e.target.id === 'sim') $('#sim').close(); };
+
+/* queue */
+function saveQueue() { try { localStorage.setItem('idraw-queue', JSON.stringify(state.queue)); } catch {} $('#estimate-out').textContent = ''; }
+function toggleQueue(name) {
+  const i = state.queue.indexOf(name);
+  i >= 0 ? state.queue.splice(i, 1) : state.queue.push(name);
+  saveQueue(); renderFiles(); renderQueue();
+}
+function renderQueue() {
+  const s = state.status, j = s && s.job, running = j && j.running;
+  const names = running ? j.files : state.queue;
+  const ul = $('#queue'); ul.replaceChildren();
+  names.forEach((n, i) => {
+    const li = document.createElement('li');
+    if (running && j.index === i) li.classList.add('now');
+    else if (running && j.index != null && i < j.index && !j.round) li.classList.add('done');
+    const sp = document.createElement('span'); sp.textContent = n; li.append(sp);
+    if (!running) li.append(btn('×', 'ghost', () => toggleQueue(n)));
+    li.lastChild.setAttribute?.('aria-label', `${n} を外す`);
+    ul.append(li);
+  });
+  $('#queue-empty').hidden = names.length > 0;
+  $('#job-count').textContent = names.length ? `${names.length}枚` : '';
+  if (s) $('#start').disabled = !!s.busy || !state.queue.length || !s.devices.axidraw;
+  $('#estimate').disabled = !state.queue.length;
+}
+
+/* actions */
+$$('[data-axi]').forEach(b => b.onclick = () => act(`/api/axidraw/${b.dataset.axi}`, {}, `${b.textContent.trim()}…`));
+$('#limit-here').onclick = () => {
+  const p = state.status?.position || {};
+  if (!confirm(`今の位置（レール ${p.x ?? '?'} mm・アーム ${p.y ?? '?'} mm）を、描ける範囲の端（上限）にします。\nこれより外には、ジョブでもヘッドを動かしません。よろしいですか？`)) return;
+  act('/api/axidraw/limit_here', {}, '描ける範囲を設定しています…');
+};
+$$('[data-step]').forEach(b => b.onclick = () => {
+  state.step = +b.dataset.step; $$('[data-step]').forEach(x => x.setAttribute('aria-pressed', x === b));
+});
+$$('[data-walk]').forEach(b => b.onclick = () =>
+  act(`/api/axidraw/walk_${b.dataset.walk}`, { mm: state.step * +b.dataset.sign }));
+$('#roll').onclick = () => act('/api/arduino/roll', {}, '紙送りを開始しました');
+$('#origin-paper').onclick = () => {
+  if (!confirm('ヘッドはレールの左端・アームを一番縮めた位置にありますか？\n\nペンを上げたまま紙の角へ動き、そこを原点にします。')) return;
+  act('/api/axidraw/origin_paper', {}, '紙の角へ移動しています…');
+};
+$('#estimate').onclick = async () => {
+  const out = $('#estimate-out'); out.textContent = '計算中…';
+  try { const r = await api('/api/estimate', { body: { files: state.queue } }); out.textContent = `約 ${fmtDur(r.seconds)}・描く線 ${r.pendown_m}m`; }
+  catch (e) { out.textContent = ''; toast(e.message); }
+};
+$('#start').onclick = async () => {
+  const roll = $('#opt-roll').checked, loop = $('#opt-loop').checked, dry_run = $('#opt-dry').checked;
+  const msg = `${state.queue.length}枚を${dry_run ? '空描き（ペンを下ろさない）で動かします' : '描き始めます'}。` + (roll ? '\n1枚ごとに紙を送ります。' : '') + (loop ? '\n停止するまで繰り返します。' : '')
+    + (dry_run ? '\n\nヘッドが動きます。よろしいですか？' : '\n\nペンと紙の準備はできていますか？');
+  if (!confirm(msg)) return;
+  await act('/api/job/start', { files: state.queue, roll, loop, dry_run, skip_on_repeat: +$('#opt-skip').value || 0 }, 'ジョブを開始しました');
+  pollStatus();
+};
+$('#stop').onclick = () => {
+  if (!confirm('ジョブを停止しますか？\n\n途中から続けたいときは「一時停止」を使ってください。停止すると、最初からやり直しになります。')) return;
+  act('/api/job/stop', {}, '停止します…');
+};
+$('#pause').onclick = () => act('/api/job/pause', {}, '線の区切りで止まります…');
+$('#resume').onclick = () => act('/api/job/resume', {}, '再開します');
+
+function renderRecovery(r, o) {
+  const box = $('#recover');
+  box.hidden = !r;
+  if (!r) return;
+  const n = r.files.length, idx = (r.index ?? 0) + 1;
+  const when = r.updated ? new Date(r.updated * 1000).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+  const phase = r.phase === 'plot' ? `${r.files[r.index ?? 0]} を約 ${Math.round(r.pause_dist_mm || 0)} mm 描いたところ`
+    : r.phase === 'roll' ? `${idx}枚目の前の紙送り中` : r.phase === 'done' ? `${idx}枚目を描き終えたところ` : '描き始める前';
+  $('#recover-where').textContent = `${when} に ${idx}/${n} 枚目（${(r.round || 0) + 1}周目）・${phase}で止まりました。`
+    + (r.missing.length ? ` ※見つからないファイル: ${r.missing.join(', ')}` : '');
+  $('#recover-step2').classList.toggle('ok', !!o.set);
+  $('#recover-step1').classList.toggle('ok', !!o.set);
+  $('#recover-origin').textContent = o.set ? '（済み）' : '';
+  $('#recover-continue').textContent = r.phase === 'plot' ? '続きから再開' : r.phase === 'done' ? '次のページから再開' : 'このページから再開';
+  $$('[data-recover]').forEach(b => { if (b.dataset.recover !== 'discard') b.disabled = !o.set || !!state.status?.busy; });
+}
+$$('[data-recover]').forEach(b => b.onclick = async () => {
+  const a = b.dataset.recover;
+  if (a === 'discard' && !confirm('前回のジョブを破棄しますか？')) return;
+  if (a === 'restart_page' && !confirm('このページを最初から描き直します。すでに描いた線の上をもう一度なぞります。よろしいですか？')) return;
+  await act('/api/job/recover', { action: a }, a === 'discard' ? '破棄しました' : '再開します');
+  pollStatus();
+});
+
+const form = $('#settings-form');
+form.oninput = () => { form.dataset.dirty = '1'; };
+form.onsubmit = async e => {
+  e.preventDefault();
+  const body = Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, k === 'limit_source' ? v : Number(v)]));
+  try { await api('/api/settings', { body }); delete form.dataset.dirty; toast('設定を保存しました'); pollStatus(); pollLog(); }
+  catch (err) { toast(err.message); }
+};
+$('#swap-pen').onclick = () => {
+  const u = form.elements.pen_pos_up, d = form.elements.pen_pos_down; [u.value, d.value] = [d.value, u.value]; form.dataset.dirty = '1';
+};
+
+/* go */
+loadFiles(); pollStatus(); pollLog();
+setInterval(pollStatus, 1500); setInterval(pollLog, 1000);
+</script>
+</body>
+</html>
