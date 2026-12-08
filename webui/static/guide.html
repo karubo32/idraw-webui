@@ -86,6 +86,15 @@ th { width: 38%; font-weight: 600; }
       <li>一覧からその場所のWi-Fiを選び、パスワードを入れて <span class="ui">この Wi-Fi につなぐ</span> を押します。</li>
       <li>パソコンを、その場所のWi-Fiにつなぎ直します。<span class="addr">http://idraw.local</span> を開けば完了です。</li>
     </ol>
+    <h3>Wi-Fiが無い場所でそのまま使う（ラズパイに直接つなぐ）</h3>
+    <ol>
+      <li>上と同じように <b data-hs="ssid">idraw-setup</b> につなぎます。</li>
+      <li>ブラウザで <span class="addr">http://10.42.0.1</span> を開くと、いつものコントロール画面がそのまま使えます。
+        Wi-Fi設定画面が開いたときは、右上の <span class="ui">← コントロール画面</span> で移れます。</li>
+    </ol>
+    <div class="note warn">つないでいる間、そのパソコン・スマホはインターネットが使えません。
+      スマホに「インターネットに接続されていません」と出たら「このまま接続」を選んでください。
+      描いている途中でパソコンを切っても、描画は続きます。</div>
     <div class="note">一度つないだWi-Fiは覚えているので、次からは電源を入れるだけで自動でつながります。
       Wi-Fiの変更や削除は、画面右上の <span class="ui">Wi-Fi</span> から行えます。</div>
     <div class="note warn">パスワードを間違えても大丈夫です。1〜2分で <b data-hs="ssid">idraw-setup</b> がまた出るので、やり直せます。</div>
