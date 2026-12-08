@@ -29,7 +29,7 @@ Pi は、知っている Wi-Fi に約 100 秒つながらないと、自分で�
 
 1. Pi の電源を入れて **2 分ほど待つ**
 2. スマホか PC の Wi-Fi 一覧から **`idraw-setup`** につなぐ
-   - パスワードは本体に貼ったラベル（ガイドの「ラベルだけ印刷」で作れます）に書いてあります
+   - パスワードは **`idrawsetup`**（本体に貼ったラベルにも書いてあります）
    - わからないときは、Pi で `sudo cat /etc/idraw/hotspot.conf`
 3. 設定画面が自動で開く（開かなければブラウザで `http://10.42.0.1/wifi`）
 4. 一覧からその場所の Wi-Fi を選び、パスワードを入れて「接続」
@@ -205,7 +205,7 @@ sudo bash pi-setup/install-wifi-setup.sh
 これで次のようになります（もう一度実行しても大丈夫です）。
 - UI の「Wi-Fi」から Wi-Fi を設定できる（`nmcli` を使う権限を polkit で許可）
 - 知っている Wi-Fi につながらないと、設定用 Wi-Fi **`idraw-setup`** を出す（サービス `idraw-wifi-fallback`）
-  - パスワードは最初の 1 回だけランダムに作られ、`/etc/idraw/hotspot.conf` に保存される
+  - パスワードは **`idrawsetup`**（`/etc/idraw/hotspot.conf` に保存。書き換えたら `sudo systemctl restart idraw-wifi-fallback`）
   - つなぐと設定画面が自動で開く（キャプティブポータル）
 - ポート 80 → 8000 に転送して、`:8000` なしで開ける（サービス `idraw-port80`）
 - ホスト名が `idraw` になり、`http://idraw.local` で開ける

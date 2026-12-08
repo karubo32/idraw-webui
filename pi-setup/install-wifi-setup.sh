@@ -7,7 +7,7 @@
 #     every web address leads to the Wi-Fi page (captive portal).
 #  3. Hostname "idraw" -> http://idraw.local ; port 80 -> 8000 (no ":8000" needed).
 #  4. Removes the unused Bluetooth-PAN network profiles.
-# Safe to run again; the hotspot password is kept once generated.
+# Safe to run again; an existing /etc/idraw/hotspot.conf is kept (default password: idrawsetup).
 set -euo pipefail
 [ "$(id -u)" = 0 ] || { echo "sudo で実行してください: sudo bash $0"; exit 1; }
 
@@ -33,7 +33,7 @@ EOF
 echo "== setup hotspot"
 install -d -m 755 /etc/idraw
 if [ ! -s /etc/idraw/hotspot.conf ]; then
-  PSK=$(tr -dc 'abcdefghjkmnpqrstuvwxyz23456789' </dev/urandom | head -c 8 || true)
+  PSK=idrawsetup
   printf 'ssid=idraw-setup\npsk=%s\n' "$PSK" > /etc/idraw/hotspot.conf
 fi
 chmod 644 /etc/idraw/hotspot.conf      # the web UI shows it so it can be printed on a label
