@@ -52,8 +52,12 @@ def ensure_profile():
                 "ipv4.method", "shared", "ipv4.addresses", "10.42.0.1/24", "ipv6.method", "disabled",
                 "wifi-sec.key-mgmt", "wpa-psk", "wifi-sec.psk", c["psk"],
                 "wifi-sec.proto", "rsn", "wifi-sec.pairwise", "ccmp", "wifi-sec.group", "ccmp"]
-    if nm("-t", "-f", "NAME", "con", "show", CON).returncode == 0:
-        nm("con", "modify", CON, *settings)
+    uuids = [l.rsplit(":", 1)[1] for l in nm("-t", "-f", "NAME,UUID", "con", "show").stdout.splitlines()
+             if l.rsplit(":", 1)[0] == CON]
+    for extra in uuids[1:]:                       # older versions created a duplicate on every restart
+        nm("con", "delete", "uuid", extra)
+    if uuids:
+        nm("con", "modify", "uuid", uuids[0], *settings)
     else:
         r = nm("con", "add", "type", "wifi", "ifname", IFACE, "con-name", CON, *settings)
         log(f"created hotspot profile: {r.returncode} {r.stderr.strip()}")
