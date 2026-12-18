@@ -1237,10 +1237,7 @@ $$('[data-step]').forEach(b => b.onclick = () => {
 $$('[data-walk]').forEach(b => b.onclick = () =>
   act(`/api/axidraw/walk_${b.dataset.walk}`, { mm: state.step * +b.dataset.sign }));
 $('#roll').onclick = () => act('/api/arduino/roll', {}, '紙送りを開始しました');
-$('#origin-paper').onclick = () => {
-  if (!confirm('ヘッドはレールの左端・アームを一番縮めた位置にありますか？\n\nペンを上げたまま紙の角へ動き、そこを原点にします。')) return;
-  act('/api/axidraw/origin_paper', {}, '紙の角へ移動しています…');
-};
+$('#origin-paper').onclick = () => act('/api/axidraw/origin_paper', {}, '紙の角へ移動しています…');
 $('#estimate').onclick = async () => {
   const out = $('#estimate-out'); out.textContent = '計算中…';
   try { const r = await api('/api/estimate', { body: { files: state.queue } }); out.textContent = `約 ${fmtDur(r.seconds)}・描く線 ${r.pendown_m}m`; }
