@@ -477,7 +477,7 @@ def job_reader(proc, names):
             job["message"] = "再開しました"
             log("再開しました", "ok")
         elif kind == "stopped":
-            log("ジョブを停止しました（ペンを上げました）", "warn")
+            log("ジョブを停止しました（ペンを上げて0位置に戻ります）", "warn")
         elif kind == "finished":
             log("ジョブが完了しました", "ok")
     rc = proc.wait()
@@ -1248,7 +1248,7 @@ def job_stop():
     if not proc:
         return jsonify(ok=True)
     job["state"] = "stopping"
-    log("停止を要求しました。ペンを上げてから止めます", "warn")
+    log("停止を要求しました。ペンを上げて0位置に戻ります", "warn")
     disarm_autorun("停止を押したため")
     proc.send_signal(signal.SIGTERM)
     return jsonify(ok=True)

@@ -319,6 +319,7 @@ def roll(ser, index):
 # ---------------------------------------------------------------- main
 ser = None
 rc = 0
+stopped = False
 try:
     os.makedirs(WORK_DIR, exist_ok=True)
     save_state()
@@ -374,6 +375,7 @@ try:
     save_state(status="finished")
     emit(event="finished")
 except (Stop, KeyboardInterrupt):
+    stopped = True
     save_state(status="stopped")
     emit(event="stopped")
     rc = 3
@@ -404,4 +406,10 @@ finally:
                 ad.disconnect()
     except Exception as e:
         print(f"pen-up after job failed: {e}", flush=True)
+    if stopped and not cfg.get("preview"):
+        try:                                    # stopped by hand: back to the 0 position too
+            time.sleep(1)                       # let the moves already sent to the EBB finish
+            return_to_zero()
+        except Exception as e:
+            print(f"0位置に戻れませんでした: {e}", flush=True)
 sys.exit(rc)
