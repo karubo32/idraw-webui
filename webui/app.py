@@ -441,7 +441,7 @@ def job_reader(proc, names):
         if kind == "roll":
             job["message"] = f"{ev['index'] + 1}枚目の前に紙送り中"
             arduino_info.update(ok=None, message="紙送り中", started=time.time(), timeout=ev.get("timeout"))
-            log(f"紙送り開始（{ev['index'] + 1}/{len(names)}）")
+            log(f"紙送り開始（{ev['index'] + 1}/{len(names)}）" + (f"・{ev['steps']} ステップ" if "steps" in ev else ""))
         elif kind == "roll_done":
             arduino_info.update(last=time.time(), ok=True, message=f"complete（{ev['seconds']}秒）",
                                 started=None, timeout=None)
@@ -517,6 +517,7 @@ def start_job(names, roll, loop, skip_on_repeat, start=None, dry_run=False):
             "fit_area": list(effective_limit()),
             "settings": settings, "axidraw_port": axidraw_port(), "arduino_port": ARDUINO_PORT,
             "state_file": str(STATE_FILE), "control_file": str(CONTROL_FILE), "work_dir": str(WORK_DIR),
+            "settings_file": str(SETTINGS_FILE),
             **(start or {}),
         }
         cfg_path = WEB / "job.json"

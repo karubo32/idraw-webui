@@ -273,11 +273,36 @@ def return_to_zero():
     print("Returned to the 0 position", flush=True)
 
 
+SETTINGS_FILE = cfg.get("settings_file") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "settings.json")
+ROLL_KEYS = ("roll_steps", "roll_reverse", "roll_timeout")
+
+
+def roll_settings():
+    """The paper-feed settings as saved right now, so a change made while the job runs is used
+    from the next feed on. Falls back to the values the job started with."""
+    r = {k: S.get(k) for k in ROLL_KEYS}
+    try:
+        with open(SETTINGS_FILE, encoding="utf-8") as fh:
+            saved = json.load(fh)
+        for k in ROLL_KEYS:
+            if k in saved:
+                float(saved[k])                  # ignore anything that is not a number
+                r[k] = saved[k]
+    except (OSError, ValueError, TypeError):
+        pass
+    if any(r[k] != S.get(k) for k in ROLL_KEYS):
+        print(f"紙送りの設定が変わりました: {r['roll_steps']} ステップ"
+              + ("（逆向き）" if int(float(r.get("roll_reverse") or 0)) else ""), flush=True)
+        S.update(r)
+    return r
+
+
 def roll(ser, index):
     # Same as roll_steps()/roll_timeout() in app.py (older settings files lack the roll_* keys).
-    steps = int(S.get("roll_steps", 2000)) * (-1 if int(S.get("roll_reverse", 0)) else 1)
-    timeout = max(float(S["roll_timeout"]), abs(steps) / 1000 + 10)
-    emit(event="roll", index=index, timeout=timeout)
+    R = roll_settings()
+    steps = int(float(R.get("roll_steps") or 2000)) * (-1 if int(float(R.get("roll_reverse") or 0)) else 1)
+    timeout = max(float(R.get("roll_timeout") or 30), abs(steps) / 1000 + 10)
+    emit(event="roll", index=index, timeout=timeout, steps=steps)
     ser.reset_input_buffer()
     ser.write(f"roll {steps}\n".encode())
     t0 = time.time()
