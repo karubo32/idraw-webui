@@ -20,6 +20,8 @@ import serial
 from flask import Flask, Response, abort, jsonify, request, send_file, send_from_directory
 from pyaxidraw import axidraw
 
+import svg_fit                               # noqa: E402  (scale pages to the drawable area)
+
 # The same UI also runs on the Windows PC (offline: convert + preview only).
 # There, data lives in ../local/idraw next to this folder and the server only listens locally.
 PC_MODE = os.name == "nt"
@@ -55,6 +57,9 @@ DEFAULTS = {
     # Paper feed per page: motor steps (the Uno moves 1000 steps/s) and direction (1 = reversed).
     "roll_steps": 2000,
     "roll_reverse": 0,
+    # Scale every page to fill the drawable area, keeping fit_margin mm free on each side (1 = on).
+    "fit_page": 0,
+    "fit_margin": 10.0,
     # Distance from the machine's home corner to the paper's corner (mm).
     "paper_offset_x": 0.0,
     "paper_offset_y": 20.0,
@@ -76,6 +81,7 @@ LIMITS = {
     "model": (1, 10), "reordering": (0, 4),
     "arduino_baud": (1200, 1000000), "roll_timeout": (5, 600),
     "roll_steps": (1, 200000), "roll_reverse": (0, 1),
+    "fit_page": (0, 1), "fit_margin": (0, 100),
     "paper_offset_x": (0, 300), "paper_offset_y": (0, 300),
     "limit_x": (10, 1500), "limit_y": (10, 1500),
 }
@@ -100,6 +106,23 @@ def effective_limit(s=None):
         return float(s["limit_x"]), float(s["limit_y"])
     xa, ya = TRAVEL_PARAMS.get(int(s["model"]), TRAVEL_PARAMS[1])
     return round(ORIG_TRAVEL[xa] * 25.4, 1), round(ORIG_TRAVEL[ya] * 25.4, 1)
+
+
+def plot_source(path):
+    """(path to plot, fit info). With fit_page on, a copy scaled to the drawable area minus the margin."""
+    if not int(settings.get("fit_page", 0)):
+        return Path(path), None
+    WORK_DIR.mkdir(parents=True, exist_ok=True)
+    dst = WORK_DIR / f"fit_{Path(path).name}"
+    lx, ly = effective_limit()
+    info = svg_fit.fit_file(str(path), str(dst), lx, ly, float(settings["fit_margin"]))
+    return dst, info
+
+
+def no_auto_rotate(ad):
+    """A fitted page already matches the machine's orientation; pyaxidraw must not turn it."""
+    if int(settings.get("fit_page", 0)) and hasattr(ad.options, "auto_rotate"):
+        ad.options.auto_rotate = False
 
 
 def load_settings():
@@ -497,6 +520,7 @@ def start_job(names, roll, loop, skip_on_repeat, start=None, dry_run=False):
             "files": [str(DIRS["path"] / n) for n in names],
             "roll": roll, "loop": loop, "skip_on_repeat": skip_on_repeat,
             "go_home_first": True, "zero_offset_y": origin["y"], "dry_run": bool(dry_run),
+            "fit_area": list(effective_limit()),
             "settings": settings, "axidraw_port": axidraw_port(), "arduino_port": ARDUINO_PORT,
             "state_file": str(STATE_FILE), "control_file": str(CONTROL_FILE), "work_dir": str(WORK_DIR),
             **(start or {}),
@@ -1044,9 +1068,14 @@ def preview():
     path = DIRS["path"] / name
     if not path.exists():
         abort(400, f"{name} がありません")
+    try:
+        path, fit = plot_source(path)
+    except ValueError as e:
+        abort(400, f"範囲に合わせられません: {e}")
     ad = axidraw.AxiDraw()
     ad.plot_setup(str(path))
     apply_opts(ad)
+    no_auto_rotate(ad)
     ad.options.port = None
     ad.options.preview = True
     ad.options.rendering = 3            # keep both pen-down and pen-up moves
@@ -1062,7 +1091,7 @@ def preview():
     home = seq[0]["pts"][0] if seq else [0, 0]
     return jsonify(
         file=name, page_mm=[round(page_w, 2), round(page_h, 2)], segments=seq, home=home,
-        rotated=page_h > page_w, clipped=clipped, limit_mm=list(effective_limit()),
+        rotated=page_h > page_w and not fit, clipped=clipped, limit_mm=list(effective_limit()), fit=fit,
         seconds=round(ad.time_estimate or 0, 1),
         pendown_m=round(ad.distance_pendown or 0, 3), total_m=round(ad.distance_total or 0, 3),
         pen_lifts=int(getattr(ad, "pen_lifts", 0) or 0),
@@ -1077,9 +1106,14 @@ def estimate():
     total = 0.0
     dist = 0.0
     for n in names:
+        try:
+            src, _ = plot_source(DIRS["path"] / n)
+        except ValueError as e:
+            abort(400, f"{n} を範囲に合わせられません: {e}")
         ad = axidraw.AxiDraw()
-        ad.plot_setup(str(DIRS["path"] / n))
+        ad.plot_setup(str(src))
         apply_opts(ad)
+        no_auto_rotate(ad)
         ad.options.preview = True
         ad.options.report_time = True
         ad.options.port = None

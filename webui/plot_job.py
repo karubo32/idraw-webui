@@ -23,6 +23,8 @@ import time
 import serial
 from pyaxidraw import axidraw
 
+import svg_fit
+
 cfg = json.load(open(sys.argv[1], encoding="utf-8"))
 S = cfg["settings"]
 PEN_KEYS = ["pen_pos_up", "pen_pos_down", "pen_rate_raise", "pen_rate_lower",
@@ -155,6 +157,24 @@ def apply_opts(ad):
         ad.options.preview = True
     if cfg.get("dry_run"):          # move exactly as in a real plot, but never lower the pen
         ad.options.pen_pos_down = ad.options.pen_pos_up
+    if FIT and hasattr(ad.options, "auto_rotate"):
+        ad.options.auto_rotate = False      # the fitted page already matches the machine
+
+
+FIT = bool(int(S.get("fit_page", 0))) and bool(cfg.get("fit_area"))
+
+
+def plot_source(path):
+    """The file to plot: with fit_page on, a copy scaled to the drawable area minus the margin
+    (the same as app.py's preview / estimate)."""
+    if not FIT:
+        return path
+    dst = os.path.join(WORK_DIR, "fit_" + os.path.basename(path))
+    lx, ly = cfg["fit_area"]
+    info = svg_fit.fit_file(path, dst, float(lx), float(ly), float(S.get("fit_margin", 10)))
+    print(f"範囲に合わせて {info['size_mm'][0]}×{info['size_mm'][1]}mm（{info['scale']}倍"
+          + ("・90°回転" if info["rotated"] else "") + "）", flush=True)
+    return dst
 
 
 def resume_svg(path, pause_mm, last_x_mm, last_y_mm):
@@ -184,6 +204,7 @@ def plot_page(path, index, rnd, resume_mm=None, last=(0.0, 0.0)):
     """Plot one page; handles any number of pause/resume cycles inside it."""
     global current
     name = os.path.basename(path)
+    path = plot_source(path)
     while True:
         ad = axidraw.AxiDraw()
         ad.plot_setup(path if resume_mm is None else resume_svg(path, resume_mm, *last))
