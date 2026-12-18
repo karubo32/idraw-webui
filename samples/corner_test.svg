@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Corner test: L marks in the four corners, a cross in the middle, an X next to the 0 corner.
-     Page 497 x 340 mm = drawable area 517 x 360 mm minus a 10 mm margin, so with
+<!-- Corner test (portrait): L marks in the four corners, a cross in the middle, an X in the top-left corner.
+     Page 340 x 497 mm = drawable area 360 x 517 mm minus a 10 mm margin, so with
      "描ける範囲いっぱい" (margin 10 mm) it lands exactly 10 mm inside every edge. -->
-<svg xmlns="http://www.w3.org/2000/svg" width="497mm" height="340mm" viewBox="0 0 497 340">
+<svg xmlns="http://www.w3.org/2000/svg" width="340mm" height="497mm" viewBox="0 0 340 497">
   <g fill="none" stroke="black" stroke-width="0.5">
     <path d="M0,30 V0 H30"/>
-    <path d="M467,0 H497 V30"/>
-    <path d="M497,310 V340 H467"/>
-    <path d="M30,340 H0 V310"/>
-    <path d="M238.5,170 H258.5 M248.5,160 V180"/>
+    <path d="M310,0 H340 V30"/>
+    <path d="M340,467 V497 H310"/>
+    <path d="M30,497 H0 V467"/>
+    <path d="M160,248.5 H180 M170,238.5 V258.5"/>
     <path d="M5,5 L15,15 M15,5 L5,15"/>
   </g>
 </svg>

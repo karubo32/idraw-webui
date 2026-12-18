@@ -60,8 +60,6 @@ DEFAULTS = {
     # Scale every page to fill the drawable area, keeping fit_margin mm free on each side (1 = on).
     "fit_page": 0,
     "fit_margin": 10.0,
-    # Turn fitted pages clockwise: 0 / 90 / 180 / 270 degrees.
-    "fit_rotate": 90,
     # Distance from the machine's home corner to the paper's corner (mm).
     "paper_offset_x": 0.0,
     "paper_offset_y": 20.0,
@@ -83,7 +81,7 @@ LIMITS = {
     "model": (1, 10), "reordering": (0, 4),
     "arduino_baud": (1200, 1000000), "roll_timeout": (5, 600),
     "roll_steps": (1, 200000), "roll_reverse": (0, 1),
-    "fit_page": (0, 1), "fit_margin": (0, 100), "fit_rotate": (0, 270),
+    "fit_page": (0, 1), "fit_margin": (0, 100),
     "paper_offset_x": (0, 300), "paper_offset_y": (0, 300),
     "limit_x": (10, 1500), "limit_y": (10, 1500),
 }
@@ -117,15 +115,8 @@ def plot_source(path):
     WORK_DIR.mkdir(parents=True, exist_ok=True)
     dst = WORK_DIR / f"fit_{Path(path).name}"
     lx, ly = effective_limit()
-    info = svg_fit.fit_file(str(path), str(dst), lx, ly, float(settings["fit_margin"]),
-                            int(settings.get("fit_rotate", 90)))
+    info = svg_fit.fit_file(str(path), str(dst), lx, ly, float(settings["fit_margin"]))
     return dst, info
-
-
-def no_auto_rotate(ad):
-    """A fitted page already matches the machine's orientation; pyaxidraw must not turn it."""
-    if int(settings.get("fit_page", 0)) and hasattr(ad.options, "auto_rotate"):
-        ad.options.auto_rotate = False
 
 
 def load_settings():
@@ -1078,7 +1069,6 @@ def preview():
     ad = axidraw.AxiDraw()
     ad.plot_setup(str(path))
     apply_opts(ad)
-    no_auto_rotate(ad)
     ad.options.port = None
     ad.options.preview = True
     ad.options.rendering = 3            # keep both pen-down and pen-up moves
@@ -1094,7 +1084,7 @@ def preview():
     home = seq[0]["pts"][0] if seq else [0, 0]
     return jsonify(
         file=name, page_mm=[round(page_w, 2), round(page_h, 2)], segments=seq, home=home,
-        rotated=page_h > page_w and not fit, clipped=clipped, limit_mm=list(effective_limit()), fit=fit,
+        rotated=page_h > page_w, clipped=clipped, limit_mm=list(effective_limit()), fit=fit,
         seconds=round(ad.time_estimate or 0, 1),
         pendown_m=round(ad.distance_pendown or 0, 3), total_m=round(ad.distance_total or 0, 3),
         pen_lifts=int(getattr(ad, "pen_lifts", 0) or 0),
@@ -1116,7 +1106,6 @@ def estimate():
         ad = axidraw.AxiDraw()
         ad.plot_setup(str(src))
         apply_opts(ad)
-        no_auto_rotate(ad)
         ad.options.preview = True
         ad.options.report_time = True
         ad.options.port = None

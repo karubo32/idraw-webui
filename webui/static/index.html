@@ -466,10 +466,7 @@ dialog.sim { width: min(94vw, 1180px); max-width: none; }
           <label class="check"><input type="checkbox" id="opt-roll" checked>
             <span>1枚ごとに紙を送ってから描く<span class="sub">Arduino から complete が返ってから描き始めます</span></span></label>
           <label class="check"><input type="checkbox" id="opt-fit">
-            <span>描ける範囲いっぱいに拡大・縮小して描く<span class="sub">まわりの余白 <input class="inline-num" id="opt-margin" type="number" min="0" max="100" step="1" value="10" aria-label="余白 mm"> mm（端はめくれやすいので空けます）。向き
-              <select id="opt-rotate" class="inline-num" style="width: auto;" aria-label="向き">
-                <option value="0">そのまま</option><option value="90">時計回りに90°</option>
-                <option value="180">180°</option><option value="270">反時計回りに90°</option></select></span></span></label>
+            <span>描ける範囲いっぱいに拡大・縮小して描く<span class="sub">まわりの余白 <input class="inline-num" id="opt-margin" type="number" min="0" max="100" step="1" value="10" aria-label="余白 mm"> mm（端はめくれやすいので空けます）。向きは変えません</span></span></label>
           <label class="check"><input type="checkbox" id="opt-dry">
             <span>ペンを下ろさずに動きだけ試す（空描き）<span class="sub">紙に描かずに、動く範囲や一時停止を確かめられます</span></span></label>
           <label class="check"><input type="checkbox" id="opt-loop" checked>
@@ -721,9 +718,7 @@ function renderStatus(s) {
   const fitEl = $('#opt-fit'), marEl = $('#opt-margin');
   if (!fitEl.dataset.busy) fitEl.checked = !!+s.settings.fit_page;
   if (document.activeElement !== marEl && !marEl.dataset.busy) marEl.value = s.settings.fit_margin;
-  const rotEl = $('#opt-rotate');
-  if (document.activeElement !== rotEl && !marEl.dataset.busy) rotEl.value = String(+s.settings.fit_rotate || 0);
-  marEl.disabled = rotEl.disabled = !fitEl.checked;
+  marEl.disabled = !fitEl.checked;
 }
 
 let restoredQueue = false;
@@ -1092,7 +1087,7 @@ function buildSim(r) {
   const note = $('#sim-note');
   const notes = [];
   if (r.clipped) notes.push(`⚠ 描ける範囲（${r.limit_mm[0]}×${r.limit_mm[1]} mm）の外に出る部分があります。その部分はヘッドを動かさないので描かれません。`);
-  if (r.fit) notes.push(`範囲いっぱいに合わせて ${r.fit.size_mm[0]}×${r.fit.size_mm[1]} mm（${r.fit.scale}倍・余白 ${r.fit.margin_mm} mm${r.fit.rotated ? `・時計回り${r.fit.rotate}°` : ''}）で描きます。`);
+  if (r.fit) notes.push(`範囲いっぱいに合わせて ${r.fit.size_mm[0]}×${r.fit.size_mm[1]} mm（${r.fit.scale}倍・余白 ${r.fit.margin_mm} mm）で描きます。`);
   if (r.rotated) notes.push('縦長のページなので、プロッターは 90° 回して描きます。原点（青い四角）がページの右上にあるのはそのためです。');
   note.hidden = !notes.length;
   note.textContent = notes.join('\n');
@@ -1257,7 +1252,7 @@ async function saveFit() {
   if (!(m >= 0 && m <= 100)) { toast('余白は 0〜100 mm で入力してください'); return; }
   fitEl.dataset.busy = marEl.dataset.busy = '1';
   try {
-    await api('/api/settings', { body: { fit_page: fitEl.checked ? 1 : 0, fit_margin: m, fit_rotate: Number($('#opt-rotate').value) } });
+    await api('/api/settings', { body: { fit_page: fitEl.checked ? 1 : 0, fit_margin: m } });
     toast(fitEl.checked ? `範囲いっぱいに合わせます（余白 ${m} mm）` : '元の大きさのまま描きます');
   } catch (err) { toast(err.message); }
   delete fitEl.dataset.busy; delete marEl.dataset.busy;
@@ -1265,7 +1260,6 @@ async function saveFit() {
 }
 $('#opt-fit').onchange = saveFit;
 $('#opt-margin').onchange = saveFit;
-$('#opt-rotate').onchange = saveFit;
 $('#paper-oy').oninput = e => { e.target.dataset.dirty = '1'; };
 $('#paper-oy-save').onclick = async () => {
   const el = $('#paper-oy'), v = Number(el.value);

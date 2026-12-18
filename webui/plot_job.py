@@ -157,8 +157,6 @@ def apply_opts(ad):
         ad.options.preview = True
     if cfg.get("dry_run"):          # move exactly as in a real plot, but never lower the pen
         ad.options.pen_pos_down = ad.options.pen_pos_up
-    if FIT and hasattr(ad.options, "auto_rotate"):
-        ad.options.auto_rotate = False      # the fitted page already matches the machine
 
 
 FIT = bool(int(S.get("fit_page", 0))) and bool(cfg.get("fit_area"))
@@ -171,10 +169,9 @@ def plot_source(path):
         return path
     dst = os.path.join(WORK_DIR, "fit_" + os.path.basename(path))
     lx, ly = cfg["fit_area"]
-    info = svg_fit.fit_file(path, dst, float(lx), float(ly), float(S.get("fit_margin", 10)),
-                            int(S.get("fit_rotate", 90)))
+    info = svg_fit.fit_file(path, dst, float(lx), float(ly), float(S.get("fit_margin", 10)))
     print(f"範囲に合わせて {info['size_mm'][0]}×{info['size_mm'][1]}mm（{info['scale']}倍"
-          + (f"・時計回り{info['rotate']}°" if info["rotated"] else "") + "）", flush=True)
+           + "）", flush=True)
     return dst
 
 
