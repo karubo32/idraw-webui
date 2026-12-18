@@ -81,11 +81,14 @@ th { width: 38%; font-weight: 600; }
     <h3>はじめての場所（Wi-Fiが変わった）とき</h3>
     <ol>
       <li>ラズパイの電源を入れて、<b>2〜3分</b>待ちます。知っているWi-Fiが無いと、ラズパイが自分でWi-Fiを出します。</li>
-      <li>パソコン（またはスマホ）のWi-Fi一覧から <b data-hs="ssid">idraw-setup</b> を選び、パスワード <code data-hs="psk">（本体のラベル参照）</code> でつなぎます。</li>
+      <li>パソコン（またはスマホ）のWi-Fi一覧から <b data-hs="ssid">idraw-setup</b> を選び、パスワード <code data-hs="psk">（本体のラベル参照）</code> でつなぎます。
+        Windowsで「PIN」を聞かれたときは、下の <span class="ui">代わりにセキュリティキーを使用して接続</span> を押してからパスワードを入れます。</li>
       <li>設定画面が自動で開きます。開かないときは、ブラウザで <span class="addr">http://10.42.0.1</span> を開きます。</li>
       <li>一覧からその場所のWi-Fiを選び、パスワードを入れて <span class="ui">この Wi-Fi につなぐ</span> を押します。</li>
       <li>パソコンを、その場所のWi-Fiにつなぎ直します。<span class="addr">http://idraw.local</span> を開けば完了です。</li>
     </ol>
+    <div class="note">もしくは、ラズパイにモニター・キーボード・マウスをつなぎ、画面右上のWi-FiアイコンからWi-Fiに接続してください。
+      一度つなげば、次からは自動でつながります。</div>
     <h3>Wi-Fiが無い場所でそのまま使う（ラズパイに直接つなぐ）</h3>
     <ol>
       <li>上と同じように <b data-hs="ssid">idraw-setup</b> につなぎます。</li>
