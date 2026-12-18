@@ -21,3 +21,4 @@ src/path_svg/
 
 # backups
 *.bak*
+webui/autorun.json

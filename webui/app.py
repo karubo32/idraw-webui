@@ -58,19 +58,21 @@ DEFAULTS = {
     "roll_steps": 2000,
     "roll_reverse": 0,
     # Scale every page to fill the drawable area, keeping fit_margin mm free on each side (1 = on).
-    "fit_page": 0,
+    "fit_page": 1,
     "fit_margin": 10.0,
+    # Start the last job by itself after power-on, once the plotter (and Arduino) answer (1 = on).
+    "auto_run": 0,
     # Distance from the machine's home corner to the paper's corner (mm).
     "paper_offset_x": 0.0,
-    "paper_offset_y": 20.0,
+    "paper_offset_y": 25.0,
     # Safety limit: how far the head may go from the origin (paper corner), in mm.
     # pyaxidraw refuses to move past it (pen-up moves included). Measure it with the
     # "今の位置を描ける範囲の端にする" button.
-    "limit_x": 420.0,
-    "limit_y": 297.0,
+    "limit_x": 517.0,                 # measured on this machine (rail)
+    "limit_y": 360.0,                 # measured on this machine (arm)
     # "model": use the travel limit of the selected AxiDraw model (pyaxidraw's own value);
     # "custom": use limit_x / limit_y above.
-    "limit_source": "model",
+    "limit_source": "custom",
 }
 PEN_KEYS = ["pen_pos_up", "pen_pos_down", "pen_rate_raise", "pen_rate_lower",
             "speed_pendown", "speed_penup", "accel", "model", "reordering"]
@@ -81,7 +83,7 @@ LIMITS = {
     "model": (1, 10), "reordering": (0, 4),
     "arduino_baud": (1200, 1000000), "roll_timeout": (5, 600),
     "roll_steps": (1, 200000), "roll_reverse": (0, 1),
-    "fit_page": (0, 1), "fit_margin": (0, 100),
+    "fit_page": (0, 1), "fit_margin": (0, 100), "auto_run": (0, 1),
     "paper_offset_x": (0, 300), "paper_offset_y": (0, 300),
     "limit_x": (10, 1500), "limit_y": (10, 1500),
 }
@@ -174,6 +176,8 @@ STATE_FILE = WEB / "job_state.json"
 CONTROL_FILE = WEB / "job_control.json"     # app -> plot_job: pause / resume
 WORK_DIR = WEB / "work"
 recovery = None                             # interrupted job found at startup (dict) or None
+AUTORUN_FILE = WEB / "autorun.json"         # the job to start by itself after power-on
+autorun = {"state": None, "message": ""}    # waiting / started / failed (shown in the UI)
 control_seq = 0
 axi_info = {"checked": None, "ok": None, "fw": None, "voltage": None, "error": None}
 # started/timeout are set while a roll is in progress (for the countdown in the UI)
@@ -560,7 +564,7 @@ def load_recovery():
     job.update(state="interrupted", files=names, index=st.get("index"), round=st.get("round", 0))
     idx = (st.get("index") or 0) + 1
     log(f"前回のジョブが途中で止まっています（{idx}/{len(names)}枚目・{st.get('round', 0) + 1}周目）。"
-        "ヘッドを原点に戻して原点を合わせてから「続きから再開」を押してください", "warn")
+        "ヘッドを0位置に戻してから「続きから再開」を押してください", "warn")
 
 
 def discard_recovery():
@@ -693,6 +697,7 @@ def status():
         limit={"mm": list(effective_limit()), "source": settings.get("limit_source", "model"),
                "model_name": MODEL_NAMES.get(int(settings["model"]), str(settings["model"]))},
         system=system_info(), versions=versions, now=time.time(), pc_mode=PC_MODE,
+        autorun=autorun | {"armed": autorun_job()},
     )
 
 
@@ -765,6 +770,26 @@ def save_settings():
             settings[k] = v
     SETTINGS_FILE.write_text(json.dumps(settings, indent=2))
     log("設定を保存しました", "ok")
+    if not int(settings.get("auto_run", 0)):
+        disarm_autorun("オプションをオフにしたため")
+    elif "auto_run" in body and job["proc"] and not AUTORUN_FILE.exists():
+        try:                                   # turned on while a job runs: remember that job
+            c = json.loads((WEB / "job.json").read_text(encoding="utf-8"))
+            arm_autorun([Path(f).name for f in c["files"]], bool(c["roll"]), bool(c["loop"]),
+                        int(c.get("skip_on_repeat", 0)), bool(c.get("dry_run")))
+        except (OSError, ValueError, KeyError):
+            pass
+    return jsonify(settings)
+
+
+@app.post("/api/settings/reset")
+def reset_settings():
+    """Put every setting back to its default (DEFAULTS above)."""
+    settings.clear()
+    settings.update(DEFAULTS)
+    SETTINGS_FILE.write_text(json.dumps(settings, indent=2))
+    log("設定を初期値に戻しました", "ok")
+    disarm_autorun("設定を初期値に戻したため")
     return jsonify(settings)
 
 
@@ -1130,7 +1155,91 @@ def job_start():
         abort(400, f"繰り返しで飛ばす枚数（{int(body.get('skip_on_repeat', 0))}）がジョブの枚数（{len(names)}）以上です。0 にするか枚数を減らしてください")
     start_job(names, bool(body.get("roll")), bool(body.get("loop")), int(body.get("skip_on_repeat", 0)),
               dry_run=bool(body.get("dry_run")))
+    arm_autorun(names, bool(body.get("roll")), bool(body.get("loop")), int(body.get("skip_on_repeat", 0)),
+                bool(body.get("dry_run")))
     return jsonify(ok=True)
+
+
+# ---------------------------------------------------------------- auto start after power-on
+def arm_autorun(names, roll, loop, skip_on_repeat, dry_run):
+    """Remember a real (not dry-run) job so it starts by itself the next time the Pi boots."""
+    if not int(settings.get("auto_run", 0)) or dry_run:
+        return
+    AUTORUN_FILE.write_text(json.dumps({"files": names, "roll": roll, "loop": loop,
+                                        "skip_on_repeat": skip_on_repeat, "armed": time.time()},
+                                       ensure_ascii=False), encoding="utf-8")
+    log("次に電源を入れたとき、このジョブを自動で始めます", "ok")
+
+
+def disarm_autorun(reason):
+    if AUTORUN_FILE.exists():
+        AUTORUN_FILE.unlink()
+        log(f"電源を入れたときの自動スタートを取り消しました（{reason}）", "warn")
+
+
+def autorun_job():
+    try:
+        return json.loads(AUTORUN_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def autorun_worker():
+    """At boot: wait until the plotter (and the Arduino, if the job feeds paper) answer and the
+    plotter's motor power is on, then start the remembered job. The head is taken to be at the
+    0 position, as always when the Pi does not know where it is."""
+    a = autorun_job()
+    if not a or not int(settings.get("auto_run", 0)):
+        return
+    missing = [n for n in a["files"] if not (DIRS["path"] / n).exists()]
+    if missing:
+        autorun.update(state="failed", message=f"ファイルがありません: {', '.join(missing)}")
+        log(f"自動スタートできません: {autorun['message']}", "error")
+        return
+    autorun.update(state="waiting", message="AxiDraw の電源と接続を待っています")
+    log("自動スタート: AxiDraw" + ("と Arduino" if a["roll"] else "") + " の準備ができるのを待っています")
+    while True:
+        if not int(settings.get("auto_run", 0)) or not AUTORUN_FILE.exists():
+            autorun.update(state=None, message="")
+            return
+        if job["proc"] or busy_label:              # someone started something by hand
+            autorun.update(state=None, message="")
+            return
+        ready = os.path.exists(AXIDRAW_PORT) and (not a["roll"] or os.path.exists(ARDUINO_PORT))
+        if ready:
+            try:
+                with hold("自動スタートの確認"):
+                    fw, v = axi_check()
+                if v is not None and v < 5:
+                    autorun["message"] = f"AxiDraw のモーター電源を待っています（{v}V）"
+                    ready = False
+            except Busy:
+                ready = False
+            except Exception as e:
+                autorun["message"] = f"AxiDraw の応答を待っています（{e}）"
+                ready = False
+        if ready:
+            break
+        time.sleep(3)
+    time.sleep(3)                                   # let the Arduino finish its own reset
+    start = None
+    r = recovery
+    if r and r["files"] == a["files"]:              # power was cut mid-job: carry on from that page
+        idx, rnd = r["index"] or 0, r["round"] or 0
+        if r["phase"] == "done":
+            idx += 1
+        if idx >= len(a["files"]):
+            idx, rnd = 0, rnd + 1
+        start = {"start_index": idx, "start_round": rnd, "resume_mm": None,
+                 "skip_first_roll": not a["roll"]}
+    try:
+        start_job(a["files"], a["roll"], a["loop"], a["skip_on_repeat"], start)
+        autorun.update(state="started", message=f"{time.strftime('%H:%M')} に自動で描き始めました")
+        log("電源が入ったので、前回のジョブを自動で描き始めました", "ok")
+    except Exception as e:
+        msg = getattr(e, "description", None) or str(e)
+        autorun.update(state="failed", message=f"自動スタートに失敗: {msg}")
+        log(autorun["message"], "error")
 
 
 @app.post("/api/job/stop")
@@ -1140,6 +1249,7 @@ def job_stop():
         return jsonify(ok=True)
     job["state"] = "stopping"
     log("停止を要求しました。ペンを上げてから止めます", "warn")
+    disarm_autorun("停止を押したため")
     proc.send_signal(signal.SIGTERM)
     return jsonify(ok=True)
 
@@ -1220,7 +1330,12 @@ def startup():
         log("このパソコンで起動しました（画像の変換とプレビューだけ使えます）", "ok")
     else:
         log("iDraw コントロールパネルを起動しました", "ok")
-        check_axidraw()
+        load_recovery()
+        if int(settings.get("auto_run", 0)) and AUTORUN_FILE.exists():
+            threading.Thread(target=autorun_worker, daemon=True).start()   # it checks the plotter itself
+        else:
+            check_axidraw()
+        return
     load_recovery()
 
 

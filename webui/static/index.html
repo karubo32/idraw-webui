@@ -414,6 +414,7 @@ dialog.sim { width: min(94vw, 1180px); max-width: none; }
                 <option value="4">まったくしない（ファイルの順番どおり）</option>
               </select></div>
             <div class="field wide row" style="justify-content: flex-end;">
+              <button type="button" class="btn small ghost" id="reset-settings">初期値に戻す</button>
               <button type="button" class="btn small ghost" id="swap-pen">上下を入れ替え</button>
               <button class="btn small primary" type="submit">保存</button>
             </div>
@@ -467,6 +468,9 @@ dialog.sim { width: min(94vw, 1180px); max-width: none; }
             <span>1枚ごとに紙を送ってから描く<span class="sub">Arduino から complete が返ってから描き始めます</span></span></label>
           <label class="check"><input type="checkbox" id="opt-fit">
             <span>描ける範囲いっぱいに拡大・縮小して描く<span class="sub">まわりの余白 <input class="inline-num" id="opt-margin" type="number" min="0" max="100" step="1" value="10" aria-label="余白 mm"> mm（端はめくれやすいので空けます）。向きは変えません</span></span></label>
+          <label class="check"><input type="checkbox" id="opt-auto">
+            <span>電源を入れたら自動で描き始める<span class="sub">一度「描き始める」を押すと覚えて、次から電源を入れて AxiDraw と Arduino の準備ができたら、そのジョブを自動で始めます。「停止」を押すと取り消し。電源を切る前にヘッドを0位置へ。</span>
+              <span class="sub" id="auto-state"></span></span></label>
           <label class="check"><input type="checkbox" id="opt-dry">
             <span>ペンを下ろさずに動きだけ試す（空描き）<span class="sub">紙に描かずに、動く範囲や一時停止を確かめられます</span></span></label>
           <label class="check"><input type="checkbox" id="opt-loop" checked>
@@ -719,6 +723,13 @@ function renderStatus(s) {
   if (!fitEl.dataset.busy) fitEl.checked = !!+s.settings.fit_page;
   if (document.activeElement !== marEl && !marEl.dataset.busy) marEl.value = s.settings.fit_margin;
   marEl.disabled = !fitEl.checked;
+  const autoEl = $('#opt-auto'), A = s.autorun || {};
+  if (!autoEl.dataset.busy) autoEl.checked = !!+s.settings.auto_run;
+  $('#auto-state').textContent = !autoEl.checked ? ''
+    : A.state === 'waiting' ? `⏳ ${A.message}`
+    : A.state === 'failed' ? `⚠ ${A.message}`
+    : A.armed ? `✓ 次に電源を入れると ${A.armed.files.length} 枚を自動で描きます${A.armed.loop ? '（繰り返し）' : ''}` + (A.state === 'started' ? `・${A.message}` : '')
+    : '「描き始める」を押すと有効になります（動いているジョブがあれば、チェックした時点でそれを覚えます）';
 }
 
 let restoredQueue = false;
@@ -1274,6 +1285,22 @@ async function saveFit() {
   pollStatus();
 }
 $('#opt-fit').onchange = saveFit;
+$('#reset-settings').onclick = async () => {
+  if (!confirm('設定をすべて初期値に戻しますか？\n\nペンの高さ・速さ・紙送りの量・紙の位置・描ける範囲（517×360 mm）・範囲いっぱい・自動スタートも初期値になります。')) return;
+  try {
+    await api('/api/settings/reset', { body: {} });
+    delete $('#settings-form').dataset.dirty; delete $('#paper-oy').dataset.dirty;
+    toast('設定を初期値に戻しました'); pollStatus();
+  } catch (err) { toast(err.message); }
+};
+$('#opt-auto').onchange = async e => {
+  const el = e.target; el.dataset.busy = '1';
+  try {
+    await api('/api/settings', { body: { auto_run: el.checked ? 1 : 0 } });
+    toast(el.checked ? '次に「描き始める」を押したジョブを、電源を入れたとき自動で始めます' : '自動スタートをやめました');
+  } catch (err) { toast(err.message); el.checked = !el.checked; }
+  delete el.dataset.busy; pollStatus();
+};
 $('#opt-margin').onchange = saveFit;
 $('#paper-oy').oninput = e => { e.target.dataset.dirty = '1'; };
 $('#paper-oy-save').onclick = async () => {
