@@ -300,7 +300,7 @@ def roll_settings():
 def roll(ser, index):
     # Same as roll_steps()/roll_timeout() in app.py (older settings files lack the roll_* keys).
     R = roll_settings()
-    steps = int(float(R.get("roll_steps") or 2000)) * (-1 if int(float(R.get("roll_reverse") or 0)) else 1)
+    steps = int(float(R.get("roll_steps") or 82000)) * (-1 if int(float(R.get("roll_reverse") or 0)) else 1)
     timeout = max(float(R.get("roll_timeout") or 30), abs(steps) / 1000 + 10)
     emit(event="roll", index=index, timeout=timeout, steps=steps)
     ser.reset_input_buffer()

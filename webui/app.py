@@ -43,7 +43,7 @@ for d in DIRS.values():
 DEFAULTS = {
     # Values taken from the original AxiDrawController.py.
     # Note from the original code: up/down are inverted on this machine.
-    "pen_pos_up": 20,
+    "pen_pos_up": 0,                  # servo inverted: 0 = lifted as high as it goes
     "pen_pos_down": 70,
     "pen_rate_raise": 50,
     "pen_rate_lower": 50,
@@ -55,7 +55,7 @@ DEFAULTS = {
     "arduino_baud": 115200,
     "roll_timeout": 60,
     # Paper feed per page: motor steps (the Uno moves 1000 steps/s) and direction (1 = reversed).
-    "roll_steps": 2000,
+    "roll_steps": 82000,
     "roll_reverse": 0,
     # Scale every page to fill the drawable area, keeping fit_margin mm free on each side (1 = on).
     "fit_page": 1,
@@ -400,7 +400,7 @@ AXI_ACTIONS = {
 def roll_steps(s=None):
     """Signed step count sent to the Uno ("roll <steps>")."""
     s = s or settings
-    n = int(s.get("roll_steps", 2000))
+    n = int(s.get("roll_steps", 82000))
     return -n if int(s.get("roll_reverse", 0)) else n
 
 
