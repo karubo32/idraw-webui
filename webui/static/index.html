@@ -828,38 +828,52 @@ function imgOptions(onChange) {
   const wf = field('幅 mm', num('width_mm', 5, 800, 1), 'full'); wf.append(fit);
   box.append(wf, field('左からの位置 mm', num('offset_x', 0, 500, 1)), field('上からの位置 mm', num('offset_y', 0, 500, 1)));
   const h = document.createElement('p'); h.className = 'hint';
-  h.textContent = '位置は原点（紙の角）からの距離です。高さは画像の縦横比で自動で決まります。';
+  h.textContent = '位置はページの左上からの距離です。縦長の画像は縦長のページになります（向きは変えません）。高さは画像の縦横比で自動で決まります。';
   box.append(h);
   return box;
+}
+// the drawable area on the converted page: portrait for a portrait drawing (as pyaxidraw turns it)
+function imgArea(info, lim) {
+  const [s, l] = [Math.min(...lim), Math.max(...lim)];
+  const portrait = info ? info.px[1] > info.px[0] : false;
+  const [aw, ah] = info?.area_mm || (portrait ? [s, l] : [l, s]);
+  // pyaxidraw puts the origin of a portrait page at its top-right corner
+  const x0 = portrait && info?.page_mm ? Math.max(0, info.page_mm[0] - aw) : 0;
+  return { x0, y0: 0, w: aw, h: ah, portrait };
 }
 function fitImgToLimit() {
   const L = state.status?.limit, i = ip.info, o = state.imgOpts;
   if (!L || !i) { toast('プレビューが出てから押してください'); return; }
-  const availX = L.mm[0] - o.offset_x, availY = L.mm[1] - o.offset_y;
-  if (availX <= 5 || availY <= 5) { toast('位置が描ける範囲の外です'); return; }
+  const m = +(state.status?.settings?.fit_margin ?? 10);
   const aspect = i.px[1] / i.px[0];                       // height / width after rotation
-  o.width_mm = Math.max(5, Math.floor(Math.min(availX, availY / aspect)));
+  const portrait = aspect > 1, [s, l] = [Math.min(...L.mm), Math.max(...L.mm)];
+  const [aw, ah] = portrait ? [s, l] : [l, s];
+  if (aw - 2 * m <= 5 || ah - 2 * m <= 5) { toast('余白が大きすぎます'); return; }
+  o.offset_x = m; o.offset_y = m;
+  o.width_mm = Math.max(5, Math.floor(Math.min(aw - 2 * m, (ah - 2 * m) / aspect)));
   saveImgOpts(); renderImgOpts(); updateImgPrev();
+  toast(`余白 ${m} mm で範囲いっぱいにしました`);
 }
 
 /* the line art placed inside the drawable area (what the plotter will actually do) */
-function stageSvg(svg, info, lim) {
+function stageSvg(svg, info, limIn) {
   const inner = svg.slice(svg.indexOf('<g'), svg.lastIndexOf('</svg>'));
   const [bx0, by0, bx1, by1] = info.bbox_mm;
-  const W = Math.max(lim[0], bx1), H = Math.max(lim[1], by1), pad = Math.max(W, H) * 0.03;
-  const over = { right: Math.max(0, bx1 - lim[0]), bottom: Math.max(0, by1 - lim[1]) };
+  const A = imgArea(info, limIn), lim = [A.w, A.h], ax = A.x0;
+  const W = Math.max(ax + lim[0], bx1, info.page_mm?.[0] || 0), H = Math.max(lim[1], by1), pad = Math.max(W, H) * 0.03;
   const fs = Math.max(W, H) * 0.018;
+  const ox = A.portrait ? ax + lim[0] : 0;                 // where the plotter's origin lands on the page
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-pad} ${-pad} ${W + 2 * pad} ${H + 2 * pad}" width="${(W + 2 * pad) * 3}" height="${(H + 2 * pad) * 3}">
   <style>.ov path{stroke:#d3322b!important;stroke-width:0.6!important}</style>
-  <defs><clipPath id="outside"><path clip-rule="evenodd" d="M${-pad} ${-pad}H${W + pad}V${H + pad}H${-pad}Z M0 0V${lim[1]}H${lim[0]}V0Z"/></clipPath></defs>
+  <defs><clipPath id="outside"><path clip-rule="evenodd" d="M${-pad} ${-pad}H${W + pad}V${H + pad}H${-pad}Z M${ax} 0V${lim[1]}H${ax + lim[0]}V0Z"/></clipPath></defs>
   <rect x="${-pad}" y="${-pad}" width="${W + 2 * pad}" height="${H + 2 * pad}" fill="#ebe8e1"/>
-  <rect x="0" y="0" width="${lim[0]}" height="${lim[1]}" fill="#fff" stroke="#2f5bd3" stroke-width="0.6" stroke-dasharray="3 2"/>
+  <rect x="${ax}" y="0" width="${lim[0]}" height="${lim[1]}" fill="#fff" stroke="#2f5bd3" stroke-width="0.6" stroke-dasharray="3 2"/>
   ${inner}
   <g class="ov" clip-path="url(#outside)">${inner}</g>
-  <rect x="-2.5" y="-2.5" width="5" height="5" fill="none" stroke="#2f5bd3" stroke-width="0.8"/>
-  <text x="4" y="${-pad * 0.25}" font-size="${fs}" fill="#2f5bd3" font-family="sans-serif">原点（紙の角）</text>
-  <text x="${lim[0]}" y="${lim[1] + fs * 1.2}" font-size="${fs}" fill="#2f5bd3" text-anchor="end" font-family="sans-serif">描ける範囲 ${lim[0]}×${lim[1]} mm</text>
-  <text x="${lim[0] / 2}" y="${-pad * 0.25}" font-size="${fs}" fill="#8a857a" text-anchor="middle" font-family="sans-serif">→ レール方向（ヘッドが原点から離れる向き）・紙はこの逆 ← に流れる</text>
+  <rect x="${ox - 2.5}" y="-2.5" width="5" height="5" fill="none" stroke="#2f5bd3" stroke-width="0.8"/>
+  <text x="${A.portrait ? ox - 4 : 4}" y="${-pad * 0.25}" font-size="${fs}" fill="#2f5bd3" text-anchor="${A.portrait ? 'end' : 'start'}" font-family="sans-serif">原点（紙の角）</text>
+  <text x="${ax + lim[0]}" y="${lim[1] + fs * 1.2}" font-size="${fs}" fill="#2f5bd3" text-anchor="end" font-family="sans-serif">描ける範囲 ${lim[0]}×${lim[1]} mm</text>
+  ${A.portrait ? '' : `<text x="${lim[0] / 2}" y="${-pad * 0.25}" font-size="${fs}" fill="#8a857a" text-anchor="middle" font-family="sans-serif">→ レール方向（ヘッドが原点から離れる向き）・紙はこの逆 ← に流れる</text>`}
 </svg>`;
 }
 function saveImgOpts() { try { localStorage.setItem('idraw-imgopts', JSON.stringify(state.imgOpts)); } catch {} }
@@ -899,7 +913,8 @@ async function updateImgPrev() {
     ip.url = URL.createObjectURL(new Blob([stageSvg(r.svg, i, lim)], { type: 'image/svg+xml' }));
     $('#ip-lines').src = ip.url;
     $('#ip-mask').src = `data:image/png;base64,${r.mask_png}`;
-    const overR = Math.max(0, i.bbox_mm[2] - lim[0]), overB = Math.max(0, i.bbox_mm[3] - lim[1]);
+    const A = imgArea(i, lim);
+    const overR = Math.max(0, i.bbox_mm[2] - (A.x0 + A.w)) + Math.max(0, A.x0 - i.bbox_mm[0]), overB = Math.max(0, i.bbox_mm[3] - A.h);
     $('#ip-info').textContent = `線 ${i.paths.toLocaleString()} 本 ・ ${i.width_mm}×${i.height_mm} mm ・ 黒い部分 ${Math.round(i.ink_ratio * 100)}%`;
     const msgs = [];
     if (!i.paths) msgs.push('描く線がありません。白黒の境目を変えるか、反転してみてください。');

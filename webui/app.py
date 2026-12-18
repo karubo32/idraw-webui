@@ -914,7 +914,7 @@ def convert_image_preview():
     body, name, src, mode, v = image_request()
     svg, info, mask = image_to_svg.convert(
         str(src), mode, int(v["threshold"]), bool(body.get("invert")), v["width_mm"],
-        v["offset_x"], v["offset_y"], v["spacing"], rotate=v["rotate"])
+        v["offset_x"], v["offset_y"], v["spacing"], rotate=v["rotate"], area=effective_limit())
     return jsonify(svg=svg, info=info,
                    mask_png=base64.b64encode(image_to_svg.mask_png(mask)).decode("ascii"))
 
@@ -949,7 +949,7 @@ def convert_images():
             try:
                 svg, info, _ = image_to_svg.convert(str(DIRS["img"] / n), mode, int(vals["threshold"]), invert,
                                                     vals["width_mm"], vals["offset_x"], vals["offset_y"], vals["spacing"],
-                                                    rotate=rotate)
+                                                    rotate=rotate, area=effective_limit())
                 out = DIRS["path"] / f"img_{Path(n).stem}.svg"
                 out.write_text(svg, encoding="utf-8")
                 done += 1
@@ -969,7 +969,8 @@ def convert_image():
     args = [PY, str(WEB / "image_to_svg.py"), str(src), str(out), "--mode", mode,
             "--threshold", str(int(vals["threshold"])), "--width-mm", str(vals["width_mm"]),
             "--offset-x", str(vals["offset_x"]), "--offset-y", str(vals["offset_y"]),
-            "--spacing", str(vals["spacing"]), "--rotate", str(vals["rotate"])]
+            "--spacing", str(vals["spacing"]), "--rotate", str(vals["rotate"]),
+            "--area", *[str(v) for v in effective_limit()]]
     if body.get("invert"):
         args.append("--invert")
     label = "画像 → 線に変換"

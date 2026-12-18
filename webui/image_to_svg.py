@@ -5,8 +5,10 @@ A pen plotter can't print pixels, so the image is turned black/white and then:
   hatch   : dark areas are shaded with parallel lines (good for filled shapes / photos)
   both    : outline + hatch
 
-Units are millimetres. The drawing is placed at (offset_x, offset_y) from the
-plot origin, and the page is padded to landscape so pyaxidraw does not auto-rotate it.
+Units are millimetres. The drawing is placed at (offset_x, offset_y) from the page's top-left
+corner. With `area` (the drawable area, mm) the page is that area turned to match the drawing:
+a portrait drawing gets a portrait page, which pyaxidraw turns onto the machine exactly like the
+"fit to the drawable area" option does at plot time.
 
 Usage: python image_to_svg.py IN.png OUT.svg [--mode outline] [--threshold 128] ...
 Prints one JSON line with stats.
@@ -95,7 +97,7 @@ MAX_PX = 1000          # same resolution for the live preview and the final file
 
 
 def convert(src, mode="outline", threshold=128, invert=False, width_mm=150.0,
-            offset_x=10.0, offset_y=10.0, spacing=1.0, max_px=MAX_PX, turd=4, rotate=0):
+            offset_x=10.0, offset_y=10.0, spacing=1.0, max_px=MAX_PX, turd=4, rotate=0, area=None):
     """Return (svg_text, info, mask). Used by the CLI below and by the web UI's live preview.
     rotate: 0/90/180/270 degrees clockwise, applied before everything else."""
     mask = load_mask(src, int(threshold), bool(invert), int(max_px), rotate)
@@ -109,9 +111,18 @@ def convert(src, mode="outline", threshold=128, invert=False, width_mm=150.0,
     if mode in ("hatch", "both"):
         paths += hatch_paths(mask, mm_per_px, offset_x, offset_y, spacing)
 
+    portrait = h_mm > w_mm
     page_w = offset_x + w_mm + 1
     page_h = offset_y + h_mm + 1
-    page_w = max(page_w, page_h)        # landscape page: pyaxidraw won't auto-rotate it
+    area_mm = None
+    if area:                            # page = drawable area, portrait for a portrait drawing
+        s_, l_ = sorted(float(v) for v in area)
+        area_mm = [s_, l_] if portrait else [l_, s_]
+        page_w, page_h = max(page_w, area_mm[0]), max(page_h, area_mm[1])
+    if portrait:
+        page_h = max(page_h, page_w + 0.01)    # keep it portrait so pyaxidraw turns it
+    else:
+        page_w = max(page_w, page_h)
 
     body = "\n".join(f'  <path d="{d}"/>' for d in paths)
     svg = (
@@ -121,7 +132,7 @@ def convert(src, mode="outline", threshold=128, invert=False, width_mm=150.0,
         f"{body}\n</g>\n</svg>\n"
     )
     info = {"paths": len(paths), "width_mm": round(w_mm, 1), "height_mm": round(h_mm, 1),
-            "page_mm": [round(page_w, 1), round(page_h, 1)],
+            "page_mm": [round(page_w, 2), round(page_h, 2)], "portrait": portrait, "area_mm": area_mm,
             "bbox_mm": [round(offset_x, 2), round(offset_y, 2), round(offset_x + w_mm, 2), round(offset_y + h_mm, 2)],
             "ink_ratio": round(float(mask.mean()), 3), "px": [w_px, h_px]}
     return svg, info, mask
@@ -150,10 +161,11 @@ def main():
     ap.add_argument("--max-px", type=int, default=MAX_PX)
     ap.add_argument("--turd", type=int, default=4, help="ignore specks smaller than this (px)")
     ap.add_argument("--rotate", type=int, default=0, choices=[0, 90, 180, 270], help="clockwise degrees")
+    ap.add_argument("--area", type=float, nargs=2, metavar=("X_MM", "Y_MM"), help="drawable area")
     a = ap.parse_args()
 
     svg, info, _ = convert(a.src, a.mode, a.threshold, a.invert, a.width_mm,
-                           a.offset_x, a.offset_y, a.spacing, a.max_px, a.turd, a.rotate)
+                           a.offset_x, a.offset_y, a.spacing, a.max_px, a.turd, a.rotate, a.area)
     with open(a.dst, "w", encoding="utf-8") as fh:
         fh.write(svg)
     print(json.dumps(info))
