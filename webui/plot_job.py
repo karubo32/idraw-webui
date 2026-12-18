@@ -171,9 +171,10 @@ def plot_source(path):
         return path
     dst = os.path.join(WORK_DIR, "fit_" + os.path.basename(path))
     lx, ly = cfg["fit_area"]
-    info = svg_fit.fit_file(path, dst, float(lx), float(ly), float(S.get("fit_margin", 10)))
+    info = svg_fit.fit_file(path, dst, float(lx), float(ly), float(S.get("fit_margin", 10)),
+                            int(S.get("fit_rotate", 90)))
     print(f"範囲に合わせて {info['size_mm'][0]}×{info['size_mm'][1]}mm（{info['scale']}倍"
-          + ("・90°回転" if info["rotated"] else "") + "）", flush=True)
+          + (f"・時計回り{info['rotate']}°" if info["rotated"] else "") + "）", flush=True)
     return dst
 
 

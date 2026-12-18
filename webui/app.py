@@ -60,6 +60,8 @@ DEFAULTS = {
     # Scale every page to fill the drawable area, keeping fit_margin mm free on each side (1 = on).
     "fit_page": 0,
     "fit_margin": 10.0,
+    # Turn fitted pages clockwise: 0 / 90 / 180 / 270 degrees.
+    "fit_rotate": 90,
     # Distance from the machine's home corner to the paper's corner (mm).
     "paper_offset_x": 0.0,
     "paper_offset_y": 20.0,
@@ -81,7 +83,7 @@ LIMITS = {
     "model": (1, 10), "reordering": (0, 4),
     "arduino_baud": (1200, 1000000), "roll_timeout": (5, 600),
     "roll_steps": (1, 200000), "roll_reverse": (0, 1),
-    "fit_page": (0, 1), "fit_margin": (0, 100),
+    "fit_page": (0, 1), "fit_margin": (0, 100), "fit_rotate": (0, 270),
     "paper_offset_x": (0, 300), "paper_offset_y": (0, 300),
     "limit_x": (10, 1500), "limit_y": (10, 1500),
 }
@@ -115,7 +117,8 @@ def plot_source(path):
     WORK_DIR.mkdir(parents=True, exist_ok=True)
     dst = WORK_DIR / f"fit_{Path(path).name}"
     lx, ly = effective_limit()
-    info = svg_fit.fit_file(str(path), str(dst), lx, ly, float(settings["fit_margin"]))
+    info = svg_fit.fit_file(str(path), str(dst), lx, ly, float(settings["fit_margin"]),
+                            int(settings.get("fit_rotate", 90)))
     return dst, info
 
 
