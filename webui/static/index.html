@@ -1289,10 +1289,8 @@ $('#estimate').onclick = async () => {
 };
 $('#start').onclick = async () => {
   const roll = $('#opt-roll').checked, loop = $('#opt-loop').checked, dry_run = $('#opt-dry').checked;
-  const msg = `${state.queue.length}枚を${dry_run ? '空描き（ペンを下ろさない）で動かします' : '描き始めます'}。` + (roll ? '\n1枚ごとに紙を送ります。' : '') + (loop ? '\n停止するまで繰り返します。' : '')
-    + (dry_run ? '\n\nヘッドが動きます。よろしいですか？' : '\n\nペンと紙の準備はできていますか？');
-  if (!confirm(msg)) return;
-  await act('/api/job/start', { files: state.queue, roll, loop, dry_run, skip_on_repeat: +$('#opt-skip').value || 0 }, 'ジョブを開始しました');
+  await act('/api/job/start', { files: state.queue, roll, loop, dry_run, skip_on_repeat: +$('#opt-skip').value || 0 },
+    `${state.queue.length}枚を${dry_run ? '空描きで' : ''}開始しました` + (loop ? '（停止するまで繰り返し）' : ''));
   pollStatus();
 };
 $('#stop').onclick = () => {
