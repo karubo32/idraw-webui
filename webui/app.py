@@ -1132,6 +1132,8 @@ def job_start():
     for n in names:
         if not (DIRS["path"] / n).exists():
             abort(400, f"{n} が path_svg にありません")
+    if body.get("loop") and int(body.get("skip_on_repeat", 0)) >= len(names):
+        abort(400, f"繰り返しで飛ばす枚数（{int(body.get('skip_on_repeat', 0))}）がジョブの枚数（{len(names)}）以上です。0 にするか枚数を減らしてください")
     start_job(names, bool(body.get("roll")), bool(body.get("loop")), int(body.get("skip_on_repeat", 0)),
               dry_run=bool(body.get("dry_run")))
     return jsonify(ok=True)

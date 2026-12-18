@@ -469,8 +469,8 @@ dialog.sim { width: min(94vw, 1180px); max-width: none; }
             <span>描ける範囲いっぱいに拡大・縮小して描く<span class="sub">まわりの余白 <input class="inline-num" id="opt-margin" type="number" min="0" max="100" step="1" value="10" aria-label="余白 mm"> mm（端はめくれやすいので空けます）。縦長のページは 90° 回します</span></span></label>
           <label class="check"><input type="checkbox" id="opt-dry">
             <span>ペンを下ろさずに動きだけ試す（空描き）<span class="sub">紙に描かずに、動く範囲や一時停止を確かめられます</span></span></label>
-          <label class="check"><input type="checkbox" id="opt-loop">
-            <span>最後まで描いたら最初から繰り返す<span class="sub">2周目以降は先頭 <input class="inline-num" id="opt-skip" type="number" min="0" value="2" aria-label="飛ばす枚数"> 枚を飛ばす</span></span></label>
+          <label class="check"><input type="checkbox" id="opt-loop" checked>
+            <span>最後まで描いたら最初から繰り返す（ループ）<span class="sub">「停止」を押すまで描き続けます。2周目以降は先頭 <input class="inline-num" id="opt-skip" type="number" min="0" value="0" aria-label="飛ばす枚数"> 枚を飛ばす</span></span></label>
         </div>
         <div class="body">
           <div class="row" style="justify-content: space-between;">
@@ -1200,6 +1200,15 @@ $('#sim').addEventListener('close', stopSim);
 $('#sim').onclick = e => { if (e.target.id === 'sim') $('#sim').close(); };
 
 /* queue */
+// remember the job options (not 空描き) between visits
+const JOB_OPTS = ['opt-roll', 'opt-loop', 'opt-skip'];
+try {
+  const o = JSON.parse(localStorage.getItem('idraw-jobopts') || '{}');
+  for (const id of JOB_OPTS) if (id in o) { const el = $('#' + id); if (el.type === 'checkbox') el.checked = !!o[id]; else el.value = o[id]; }
+} catch {}
+for (const id of JOB_OPTS) $('#' + id).addEventListener('change', () => {
+  try { localStorage.setItem('idraw-jobopts', JSON.stringify(Object.fromEntries(JOB_OPTS.map(i => { const el = $('#' + i); return [i, el.type === 'checkbox' ? el.checked : el.value]; })))); } catch {}
+});
 function saveQueue() { try { localStorage.setItem('idraw-queue', JSON.stringify(state.queue)); } catch {} $('#estimate-out').textContent = ''; }
 function toggleQueue(name) {
   const i = state.queue.indexOf(name);

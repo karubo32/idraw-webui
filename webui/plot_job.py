@@ -321,6 +321,7 @@ try:
     skip_first_roll = bool(cfg.get("skip_first_roll"))
     first = True
     while True:
+        plotted = 0
         for i, path in enumerate(files):
             if first and i < start_index:
                 continue
@@ -336,8 +337,11 @@ try:
                  resume_mm=first_resume_mm if first else None)
             plot_page(path, i, rnd, first_resume_mm if first else None)
             first = False
+            plotted += 1
             save_state(phase="done", pause_dist_mm=0.0)
             emit(event="plot_done", index=i, round=rnd, file=name)
+        if rnd > 0 and plotted == 0 and cfg["loop"]:
+            raise RuntimeError("繰り返しで描くページがありません（飛ばす枚数がジョブの枚数以上です）")
         first = False
         rnd += 1
         if not cfg["loop"]:
