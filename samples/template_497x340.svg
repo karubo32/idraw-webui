@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- 自前 SVG のひな形（横長 497 x 340 mm = 描ける範囲 517 x 360 mm から余白 10 mm を引いた大きさ）。
      1 単位 = 1 mm。「%ガイド」レイヤーは描かれません（名前が % で始まるレイヤーは AxiDraw が飛ばす）。
-     「描く」レイヤーに線を描いてください。横 = レール方向（紙が流れる向き）、左上 = 紙の角。 -->
+     「描く」レイヤーに線を描いてください。横長なので 左上 = 原点（紙の角）、右へ = レール方向（紙が流れる向き）。縦長のページにすると右上が原点になります。 -->
 <svg xmlns="http://www.w3.org/2000/svg"
      xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
      width="497mm" height="340mm" viewBox="0 0 497 340">

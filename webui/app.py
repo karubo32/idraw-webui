@@ -320,7 +320,7 @@ def set_limit_here(_body=None):
         raise RuntimeError("先に矢印でヘッドを動かしてください（範囲は紙の端から測ります）")
     read_position()
     if not position["x"] or not position["y"] or position["x"] < 10 or position["y"] < 10:
-        raise RuntimeError("ヘッドを原点から右下（レール方向とアーム方向の両方）に動かしてから押してください")
+        raise RuntimeError("ヘッドを原点から離れる向き（レール方向とアーム方向の両方）に動かしてから押してください")
     settings["limit_x"] = float(int(position["x"]))
     settings["limit_y"] = float(int(position["y"]))
     settings["limit_source"] = "custom"

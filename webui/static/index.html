@@ -884,7 +884,7 @@ function stageSvg(svg, info, limIn) {
   <rect x="${ox - 2.5}" y="-2.5" width="5" height="5" fill="none" stroke="#2f5bd3" stroke-width="0.8"/>
   <text x="${A.portrait ? ox - 4 : 4}" y="${-pad * 0.25}" font-size="${fs}" fill="#2f5bd3" text-anchor="${A.portrait ? 'end' : 'start'}" font-family="sans-serif">原点（紙の角）</text>
   <text x="${ax + lim[0]}" y="${lim[1] + fs * 1.2}" font-size="${fs}" fill="#2f5bd3" text-anchor="end" font-family="sans-serif">描ける範囲 ${lim[0]}×${lim[1]} mm</text>
-  ${A.portrait ? '' : `<text x="${lim[0] / 2}" y="${-pad * 0.25}" font-size="${fs}" fill="#8a857a" text-anchor="middle" font-family="sans-serif">→ レール方向（ヘッドが原点から離れる向き）・紙はこの逆 ← に流れる</text>`}
+  ${A.portrait ? `<text x="${ax}" y="${-pad * 0.25}" font-size="${fs}" fill="#8a857a" text-anchor="start" font-family="sans-serif">↓ レール方向・紙は ↑ に流れる</text>` : `<text x="${lim[0] / 2}" y="${-pad * 0.25}" font-size="${fs}" fill="#8a857a" text-anchor="middle" font-family="sans-serif">→ レール方向（ヘッドが原点から離れる向き）・紙はこの逆 ← に流れる</text>`}
 </svg>`;
 }
 function saveImgOpts() { try { localStorage.setItem('idraw-imgopts', JSON.stringify(state.imgOpts)); } catch {} }
