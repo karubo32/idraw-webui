@@ -396,6 +396,9 @@ dialog.sim { width: min(94vw, 1180px); max-width: none; }
             <div class="field"><label for="s-baud">Arduino 通信速度</label>
               <select id="s-baud" name="arduino_baud"><option>9600</option><option>19200</option><option>57600</option><option>115200</option></select></div>
             <div class="field"><label for="s-to">紙送りの待ち時間 秒</label><input id="s-to" name="roll_timeout" type="number" min="5" max="600"></div>
+            <div class="field"><label for="s-rsteps">紙送りの量 ステップ</label><input id="s-rsteps" name="roll_steps" type="number" min="1" max="200000" step="1"></div>
+            <div class="field"><label for="s-rdir">紙送りの向き</label>
+              <select id="s-rdir" name="roll_reverse"><option value="0">ふつう</option><option value="1">逆にする</option></select></div>
             <div class="field wide"><label for="s-lsrc">描ける範囲（上限）</label>
               <select id="s-lsrc" name="limit_source">
                 <option value="model">機種の上限を使う</option>
@@ -1008,7 +1011,10 @@ function renderFiles() {
     th.onclick = () => openPreview(f.name, url);
     const meta = document.createElement('div'); meta.className = 'meta';
     const nm = document.createElement('div'); nm.className = 'name'; nm.textContent = f.name;
-    const sub = document.createElement('div'); sub.className = 'sub'; sub.textContent = `${fmtSize(f.size)} · ${fmtDate(f.mtime)}`;
+    const sub = document.createElement('div'); sub.className = 'sub';
+    const dims = f.width_mm ? `${f.width_mm} × ${f.height_mm} mm · ` : '';
+    sub.textContent = `${dims}${fmtSize(f.size)} · ${fmtDate(f.mtime)}`;
+    if (f.width_mm) sub.title = `SVG のページサイズ（幅 × 高さ）`;
     const acts = document.createElement('div'); acts.className = 'acts';
     meta.append(nm, sub, acts); c.append(th, meta);
     if (kind === 'path') {

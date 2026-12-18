@@ -228,18 +228,21 @@ def plot_page(path, index, rnd, resume_mm=None, last=(0.0, 0.0)):
 
 
 def roll(ser, index):
-    emit(event="roll", index=index, timeout=float(S["roll_timeout"]))
+    # Same as roll_steps()/roll_timeout() in app.py (older settings files lack the roll_* keys).
+    steps = int(S.get("roll_steps", 2000)) * (-1 if int(S.get("roll_reverse", 0)) else 1)
+    timeout = max(float(S["roll_timeout"]), abs(steps) / 1000 + 10)
+    emit(event="roll", index=index, timeout=timeout)
     ser.reset_input_buffer()
-    ser.write(b"roll\n")
+    ser.write(f"roll {steps}\n".encode())
     t0 = time.time()
-    while time.time() - t0 < float(S["roll_timeout"]):
+    while time.time() - t0 < timeout:
         line = ser.readline().decode(errors="replace").strip()
         if line == "complete":
             emit(event="roll_done", index=index, seconds=round(time.time() - t0, 1))
             return
         if line:
             print(f"Arduino: {line}", flush=True)
-    raise RollError(f"紙送りが {S['roll_timeout']} 秒以内に complete を返しませんでした（{S['arduino_baud']}bps）")
+    raise RollError(f"紙送りが {timeout:.0f} 秒以内に complete を返しませんでした（{S['arduino_baud']}bps）")
 
 
 # ---------------------------------------------------------------- main

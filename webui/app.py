@@ -52,6 +52,9 @@ DEFAULTS = {
     "reordering": 0,
     "arduino_baud": 115200,
     "roll_timeout": 60,
+    # Paper feed per page: motor steps (the Uno moves 1000 steps/s) and direction (1 = reversed).
+    "roll_steps": 2000,
+    "roll_reverse": 0,
     # Distance from the machine's home corner to the paper's corner (mm).
     "paper_offset_x": 0.0,
     "paper_offset_y": 20.0,
@@ -72,6 +75,7 @@ LIMITS = {
     "speed_pendown": (1, 110), "speed_penup": (1, 110), "accel": (1, 100),
     "model": (1, 10), "reordering": (0, 4),
     "arduino_baud": (1200, 1000000), "roll_timeout": (5, 600),
+    "roll_steps": (1, 200000), "roll_reverse": (0, 1),
     "paper_offset_x": (0, 300), "paper_offset_y": (0, 300),
     "limit_x": (10, 1500), "limit_y": (10, 1500),
 }
@@ -358,15 +362,28 @@ AXI_ACTIONS = {
 
 
 # ---------------------------------------------------------------- Arduino ops
+def roll_steps(s=None):
+    """Signed step count sent to the Uno ("roll <steps>")."""
+    s = s or settings
+    n = int(s.get("roll_steps", 2000))
+    return -n if int(s.get("roll_reverse", 0)) else n
+
+
+def roll_timeout(s=None):
+    """Wait for "complete": the setting, but never shorter than the move itself (1000 steps/s) + 10 s."""
+    s = s or settings
+    return max(float(s["roll_timeout"]), abs(roll_steps(s)) / 1000 + 10)
+
+
 def arduino_roll():
     baud = int(settings["arduino_baud"])
-    timeout = float(settings["roll_timeout"])
+    timeout = roll_timeout()
     with serial.Serial(ARDUINO_PORT, baud, timeout=0.5) as ser:
         time.sleep(2.5)                     # opening the port resets the Uno
         boot = ser.read_all().decode(errors="replace").strip()
         if boot:
             log(f"Arduino 起動時の出力: {boot}")
-        ser.write(b"roll\n")
+        ser.write(f"roll {roll_steps()}\n".encode())
         t0 = time.time()
         while time.time() - t0 < timeout:
             line = ser.readline().decode(errors="replace").strip()
@@ -539,7 +556,15 @@ def list_files(kind):
     for p in sorted(DIRS[kind].iterdir()):
         if p.is_file() and p.name.lower().endswith(EXTS[kind]):
             st = p.stat()
-            out.append({"name": p.name, "size": st.st_size, "mtime": st.st_mtime})
+            item = {"name": p.name, "size": st.st_size, "mtime": st.st_mtime}
+            if p.name.lower().endswith(".svg"):
+                try:
+                    w, h = svg_page_mm(p)
+                    if w and h:
+                        item["width_mm"], item["height_mm"] = round(w, 1), round(h, 1)
+                except (OSError, ValueError, IndexError):
+                    pass
+            out.append(item)
     return out
 
 
@@ -669,7 +694,7 @@ def arduino_roll_route():
     if busy_label:
         raise Busy(busy_label)
     arduino_info.update(ok=None, message="紙送り中", started=time.time() + 2.5,
-                        timeout=float(settings["roll_timeout"]))
+                        timeout=roll_timeout())
 
     def ok(sec):
         arduino_info.update(last=time.time(), ok=True, message=f"complete（{sec}秒）",
@@ -678,7 +703,7 @@ def arduino_roll_route():
 
     def err(e):
         arduino_info.update(last=time.time(), ok=False, message=str(e), started=None, timeout=None)
-    log(f"Arduino に roll を送信（{settings['arduino_baud']}bps）")
+    log(f"Arduino に roll {roll_steps()} を送信（{settings['arduino_baud']}bps）")
     run_bg("紙送り", arduino_roll, ok, err)
     return jsonify(ok=True)
 
