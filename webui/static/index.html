@@ -839,7 +839,7 @@ function imgOptions(onChange) {
   const wf = field('幅 mm', num('width_mm', 5, 800, 1), 'full'); wf.append(fit);
   box.append(wf, field('左からの位置 mm', num('offset_x', 0, 500, 1)), field('上からの位置 mm', num('offset_y', 0, 500, 1)));
   const h = document.createElement('p'); h.className = 'hint';
-  h.textContent = '位置はページの左上からの距離です。縦長の画像は縦長のページになります（向きは変えません）。高さは画像の縦横比で自動で決まります。';
+  h.textContent = '位置はページの左上からの距離です。データは縦長が正しい向きです（右上が原点）。横長の画像は紙の上で横倒しになるので、90° 回して縦長にしてから入れてください。高さは画像の縦横比で自動で決まります。';
   box.append(h);
   return box;
 }
@@ -1114,7 +1114,8 @@ function buildSim(r) {
   const notes = [];
   if (r.clipped) notes.push(`⚠ 描ける範囲（${r.limit_mm[0]}×${r.limit_mm[1]} mm）の外に出る部分があります。その部分はヘッドを動かさないので描かれません。`);
   if (r.fit) notes.push(`範囲いっぱいに合わせて ${r.fit.size_mm[0]}×${r.fit.size_mm[1]} mm（${r.fit.scale}倍・余白 ${r.fit.margin_mm} mm）で描きます。`);
-  if (r.rotated) notes.push('縦長のページなので、プロッターは 90° 回して描きます。原点（青い四角）がページの右上にあるのはそのためです。');
+  if (r.rotated) notes.push('縦長のページ（正しい向き）です。原点（青い四角）はページの右上です。');
+  else if (r.page_mm[0] > r.page_mm[1]) notes.push('⚠ 横長のページです。紙の上では横倒し（90° 回った向き）に描かれます。正しい向きで描くには、データを縦長にしてください。');
   note.hidden = !notes.length;
   note.textContent = notes.join('\n');
   note.style.whiteSpace = 'pre-line';

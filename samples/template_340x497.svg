@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 自前 SVG のひな形（縦長 340 x 497 mm = 描ける範囲 360 x 517 mm から余白 10 mm を引いた大きさ）。
+     データは縦長が正しい向きです。紙の上でも、この向きのまま描かれます。
+     1 単位 = 1 mm。右上 = 原点（紙の角）、下へ = レール方向（紙は上へ流れる）。
+     「%ガイド」レイヤーは描かれません（名前が % で始まるレイヤーは AxiDraw が飛ばす）。
+     「描く」レイヤーに線を描いてください。 -->
+<svg xmlns="http://www.w3.org/2000/svg"
+     xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+     width="340mm" height="497mm" viewBox="0 0 340 497">
+  <g inkscape:groupmode="layer" inkscape:label="%ガイド" id="guide">
+    <rect x="0" y="0" width="340" height="497" fill="none" stroke="#9ab" stroke-width="0.5" stroke-dasharray="4 3"/>
+  </g>
+  <g inkscape:groupmode="layer" inkscape:label="描く" id="draw" fill="none" stroke="#000" stroke-width="0.5">
+    <!-- 例：中央に円。消して自分の線に置き換えてください -->
+    <circle cx="170" cy="248.5" r="50"/>
+  </g>
+</svg>
