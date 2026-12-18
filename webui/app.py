@@ -288,6 +288,7 @@ def read_position():
 
 
 def walk(axis, mm):
+    axi_manual("raise_pen")                 # never drag the pen while jogging
     axi_manual("walk_mmx" if axis == "x" else "walk_mmy", mm)
     read_position()
 
@@ -295,7 +296,7 @@ def walk(axis, mm):
 def set_limit_here(_body=None):
     """Use the current head position as the far corner of the drawable area."""
     if not origin["set"]:
-        raise RuntimeError("先に原点を合わせてください（範囲は原点から測ります）")
+        raise RuntimeError("先に矢印でヘッドを動かしてください（範囲は紙の端から測ります）")
     read_position()
     if not position["x"] or not position["y"] or position["x"] < 10 or position["y"] < 10:
         raise RuntimeError("ヘッドを原点から右下（レール方向とアーム方向の両方）に動かしてから押してください")
@@ -306,39 +307,54 @@ def set_limit_here(_body=None):
     log(f"描ける範囲を {settings['limit_x']:.0f} × {settings['limit_y']:.0f} mm に設定しました", "ok")
 
 
-def set_origin_here(_body=None):
-    ebb_query("CS")                         # zero the step counter at this spot
-    origin.update(set=True, kind="here", x=0.0, y=0.0, at=time.time())
-    position.update(x=0.0, y=0.0, at=time.time())
-
-
-def origin_to_paper(_body=None):
-    """Head must be at the machine's home corner. Moves (pen up) to the paper corner and zeroes there."""
-    ox, oy = float(settings["paper_offset_x"]), float(settings["paper_offset_y"])
-    origin["set"] = False
-    ebb_query("CS")                         # home corner = 0
-    # The head starts beside the paper, so lift the pen as high as it goes
-    # while crossing the paper edge; otherwise the tip catches the paper.
+def walk_arm_lifted(mm):
+    """Move along the arm with the pen as high as it goes (the tip must clear the paper edge)."""
     lift = max_lift()
     axi_manual("raise_pen", pen_up=lift)
     time.sleep(0.5)
-    if ox:
-        axi_manual("walk_mmx", ox, pen_up=lift)
-    if oy:
-        axi_manual("walk_mmy", oy, pen_up=lift)
+    axi_manual("walk_mmy", mm, pen_up=lift)
     axi_manual("raise_pen")                 # back to the normal pen-up height
-    moved = ebb_query("QS").split()[0]      # motor steps since home corner, e.g. "1600,-1600"
-    log(f"紙の角へ移動しました（モーターのステップ数 {moved}）")
-    ebb_query("CS")                         # paper corner = 0
-    origin.update(set=True, kind="paper", x=ox, y=oy, at=time.time())
-    position.update(x=0.0, y=0.0, at=time.time())
 
 
-def go_home(_body=None):
+def ensure_origin():
+    """Make the EBB step counter's zero the paper edge (where plots start).
+
+    The paper runs along the rail, so only the arm direction has an offset: the paper edge is
+    paper_offset_y mm from the 0 position (rail at the left end, arm fully retracted).
+    While the origin is unknown (after start-up or motors off) the head is taken to be at the
+    0 position. If paper_offset_y changed since the origin was set, the origin follows it."""
+    oy = float(settings["paper_offset_y"])
     if not origin["set"]:
-        raise RuntimeError("原点がまだ決まっていません。先に「紙の角に原点を合わせる」を押してください")
-    axi_manual("walk_home")
+        ebb_query("CS")                     # 0 position = 0
+        if oy:
+            walk_arm_lifted(oy)
+        ebb_query("CS")                     # paper edge = 0
+        origin.update(set=True, kind="paper", x=0.0, y=oy, at=time.time())
+        log(f"0位置から紙の端（アーム方向 {oy:g}mm）へ移動しました")
+    elif abs(origin["y"] - oy) > 0.01:
+        axi_manual("walk_home")             # old paper edge
+        walk_arm_lifted(oy - origin["y"])
+        ebb_query("CS")
+        log(f"紙の位置の変更に合わせて原点を {origin['y']:g}mm → {oy:g}mm に移しました")
+        origin.update(y=oy, at=time.time())
     read_position()
+
+
+def go_zero(_body=None):
+    """Back to the 0 position. If the origin is unknown, the head is already taken to be there."""
+    if not origin["set"]:
+        log("位置を把握していないので、ヘッドは0位置にあるものとして扱います")
+        return
+    axi_manual("walk_home")                 # paper edge
+    if origin["y"]:
+        walk_arm_lifted(-origin["y"])
+    read_position()
+
+
+def walk_known(axis, mm):
+    """Jog. Moving would break the 'head is at the 0 position' assumption, so fix the origin first."""
+    ensure_origin()
+    walk(axis, mm)
 
 
 def motors_off(_body=None):
@@ -350,13 +366,11 @@ def motors_off(_body=None):
 AXI_ACTIONS = {
     "pen_up": ("ペンを上げる", lambda b: axi_manual("raise_pen")),
     "pen_down": ("ペンを下げる", lambda b: axi_manual("lower_pen")),
-    "home": ("原点に戻る", go_home),
-    "origin_paper": ("紙の角に原点を合わせる", origin_to_paper),
-    "origin_here": ("今の位置を原点にする", set_origin_here),
+    "home": ("0位置に戻る", go_zero),
     "motors_on": ("モーターをON", lambda b: axi_manual("enable_xy")),
     "motors_off": ("モーターをOFF", motors_off),
-    "walk_x": ("X方向に移動", lambda b: walk("x", float(b.get("mm", 10)))),
-    "walk_y": ("Y方向に移動", lambda b: walk("y", float(b.get("mm", 10)))),
+    "walk_x": ("X方向に移動", lambda b: walk_known("x", float(b.get("mm", 10)))),
+    "walk_y": ("Y方向に移動", lambda b: walk_known("y", float(b.get("mm", 10)))),
     "limit_here": ("今の位置を描ける範囲の端にする", set_limit_here),
 }
 
@@ -474,10 +488,15 @@ def start_job(names, roll, loop, skip_on_repeat, start=None, dry_run=False):
     busy_label = "ジョブ実行中"
     try:
         send_control("none")                   # clear any pause left over from an old job
+        try:
+            ensure_origin()                    # head at the paper edge's zero (from the 0 position if unknown)
+        except Exception as e:
+            log(f"紙の端への移動に失敗: {e}", "error")
+            abort(400, f"紙の端へ移動できませんでした（{e}）")
         cfg = {
             "files": [str(DIRS["path"] / n) for n in names],
             "roll": roll, "loop": loop, "skip_on_repeat": skip_on_repeat,
-            "go_home_first": origin["set"], "dry_run": bool(dry_run),
+            "go_home_first": True, "zero_offset_y": origin["y"], "dry_run": bool(dry_run),
             "settings": settings, "axidraw_port": axidraw_port(), "arduino_port": ARDUINO_PORT,
             "state_file": str(STATE_FILE), "control_file": str(CONTROL_FILE), "work_dir": str(WORK_DIR),
             **(start or {}),
@@ -1127,8 +1146,6 @@ def job_recover():
         return jsonify(ok=True)
     if action not in ("continue", "restart_page", "next_page"):
         abort(400, "不明な操作です")
-    if not origin["set"]:
-        abort(400, "先にヘッドを原点に置いて「紙の角に原点を合わせる」を押してください")
     if recovery["missing"]:
         abort(400, f"ファイルが見つかりません: {', '.join(recovery['missing'])}")
     r = recovery

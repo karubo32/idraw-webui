@@ -227,6 +227,33 @@ def plot_page(path, index, rnd, resume_mm=None, last=(0.0, 0.0)):
         return
 
 
+def manual(cmd, dist=None, pen_up=None):
+    ad = axidraw.AxiDraw()
+    ad.plot_setup()
+    ad.options.mode = "manual"
+    ad.options.manual_cmd = cmd
+    apply_opts(ad)
+    if pen_up is not None:
+        ad.options.pen_pos_up = pen_up
+    if dist is not None:
+        ad.options.dist = dist
+    ad.plot_run()
+
+
+def return_to_zero():
+    """After the last page: from the paper edge (the plot origin) back to the 0 position,
+    with the pen as high as it goes so the tip clears the paper edge."""
+    oy = float(cfg.get("zero_offset_y") or 0)
+    manual("walk_home")
+    if oy:
+        lift = 0 if S["pen_pos_up"] < S["pen_pos_down"] else 100     # servo is inverted on this machine
+        manual("raise_pen", pen_up=lift)
+        time.sleep(0.5)
+        manual("walk_mmy", -oy, pen_up=lift)
+        manual("raise_pen", pen_up=S["pen_pos_up"])
+    print("Returned to the 0 position", flush=True)
+
+
 def roll(ser, index):
     # Same as roll_steps()/roll_timeout() in app.py (older settings files lack the roll_* keys).
     steps = int(S.get("roll_steps", 2000)) * (-1 if int(S.get("roll_reverse", 0)) else 1)
@@ -254,7 +281,7 @@ try:
     threading.Thread(target=control_loop, daemon=True).start()
     files = cfg["files"]
     if cfg.get("go_home_first"):
-        # Origin was zeroed at the paper corner; start from there even if the head was jogged.
+        # app.py zeroed the step counter at the paper edge; start there (the head may be at the 0 position).
         home = axidraw.AxiDraw()
         home.plot_setup()
         home.options.mode = "manual"
@@ -294,6 +321,8 @@ try:
         rnd += 1
         if not cfg["loop"]:
             break
+    if not cfg.get("preview"):
+        return_to_zero()
     save_state(status="finished")
     emit(event="finished")
 except (Stop, KeyboardInterrupt):

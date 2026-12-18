@@ -324,7 +324,7 @@ dialog.sim { width: min(94vw, 1180px); max-width: none; }
       </section>
 
       <section class="panel" aria-labelledby="h-move">
-        <h2 id="h-move">移動 <span class="aside">ペンは上げてから</span></h2>
+        <h2 id="h-move">移動 <span class="aside">ペンは自動で上がります</span></h2>
         <div class="body">
           <div class="row" style="justify-content: space-between; margin-bottom: 10px;">
             <span class="label" style="margin: 0;">1回の移動量</span>
@@ -333,37 +333,37 @@ dialog.sim { width: min(94vw, 1180px); max-width: none; }
             </div>
           </div>
           <div class="jog">
-            <span></span><button class="btn" data-walk="y" data-sign="-1" aria-label="上へ">▲</button><span></span>
-            <button class="btn" data-walk="x" data-sign="-1" aria-label="左へ">◀</button>
-            <button class="btn center" data-axi="home">原点</button>
-            <button class="btn" data-walk="x" data-sign="1" aria-label="右へ">▶</button>
-            <span></span><button class="btn" data-walk="y" data-sign="1" aria-label="下へ">▼</button><span></span>
+            <span></span><button class="btn" data-walk="x" data-sign="-1" aria-label="上へ">▲</button><span></span>
+            <button class="btn" data-walk="y" data-sign="1" aria-label="左へ">◀</button>
+            <button class="btn center" data-axi="home">0位置</button>
+            <button class="btn" data-walk="y" data-sign="-1" aria-label="右へ">▶</button>
+            <span></span><button class="btn" data-walk="x" data-sign="1" aria-label="下へ">▼</button><span></span>
           </div>
           <div class="row fill" style="margin-top: 10px;">
             <button class="btn small" data-axi="motors_on">モーターON</button>
             <button class="btn small" data-axi="motors_off">モーターOFF</button>
           </div>
-          <p class="hint">モーターOFFにすると手でヘッドを動かせます（そのあとは原点合わせをやり直します）。</p>
+          <p class="hint">モーターOFFにすると手でヘッドを動かせます。動かしたあとは、ヘッドを0位置に戻してください。</p>
           <div class="pos-box">
-            <div class="pos-line"><span>原点からの位置</span><b id="pos-now">—</b></div>
+            <div class="pos-line"><span>紙の端からの位置</span><b id="pos-now">—</b></div>
             <div class="pos-line"><span>描ける範囲（上限）</span><b id="pos-limit">—</b></div>
             <button class="btn small" data-axi="limit_here" id="limit-here" style="width: 100%; margin-top: 6px;">今の位置を描ける範囲の端にする</button>
-            <p class="hint" style="margin-top: 6px;">原点を合わせたあと、矢印で右下へ少しずつ動かし、これ以上は危ないところで押すと上限になります。上限の外へはジョブでも動きません。</p>
+            <p class="hint" style="margin-top: 6px;">ヘッドを0位置に置いてから、矢印で右下へ少しずつ動かし、これ以上は危ないところで押すと上限になります（紙の端から測ります）。上限の外へはジョブでも動きません。</p>
           </div>
         </div>
       </section>
 
       <section class="panel" aria-labelledby="h-origin">
-        <h2 id="h-origin">原点（描き始めの位置）</h2>
+        <h2 id="h-origin">紙の位置</h2>
         <div class="body">
-          <ol class="steps">
-            <li>ヘッドを<b>レールの左端・アームを一番縮めた位置</b>に置く</li>
-            <li>下のボタンを押す</li>
-          </ol>
-          <button class="btn primary" id="origin-paper" style="width: 100%;">紙の角に原点を合わせる</button>
-          <p class="hint" id="origin-desc"></p>
-          <div class="state" id="origin-state"><span class="dot"></span><span>まだ合わせていません</span></div>
-          <button class="btn small ghost" data-axi="origin_here" style="margin-top: 6px;">今の位置をそのまま原点にする</button>
+          <div class="field"><label for="paper-oy">0位置から紙の端まで（アーム方向）mm</label>
+            <div class="row" style="gap: 6px;">
+              <input id="paper-oy" type="number" min="0" max="300" step="0.5" style="flex: 1;">
+              <button class="btn small primary" id="paper-oy-save">保存</button>
+            </div></div>
+          <p class="hint">描き始める前に、ヘッドを<b>0位置（レールの左端・アームを一番縮めた位置）</b>に置いてください。
+            「描き始める」を押すと、ペンを上げたまま紙の端まで動いてから描き、終わると0位置に戻ります。</p>
+          <div class="state" id="origin-state"><span class="dot"></span><span>—</span></div>
         </div>
       </section>
 
@@ -413,8 +413,6 @@ dialog.sim { width: min(94vw, 1180px); max-width: none; }
                 <option value="2">強め（線を逆向きにも描いて移動を減らす）</option>
                 <option value="4">まったくしない（ファイルの順番どおり）</option>
               </select></div>
-            <div class="field"><label for="s-ox">紙の角まで：レール方向 mm</label><input id="s-ox" name="paper_offset_x" type="number" min="0" max="300" step="0.5"></div>
-            <div class="field"><label for="s-oy">紙の角まで：アーム方向 mm</label><input id="s-oy" name="paper_offset_y" type="number" min="0" max="300" step="0.5"></div>
             <div class="field wide row" style="justify-content: flex-end;">
               <button type="button" class="btn small ghost" id="swap-pen">上下を入れ替え</button>
               <button class="btn small primary" type="submit">保存</button>
@@ -447,9 +445,8 @@ dialog.sim { width: min(94vw, 1180px); max-width: none; }
           <p class="recover-title">前回のジョブが途中で止まっています</p>
           <p class="recover-where" id="recover-where"></p>
           <ol class="steps">
-            <li id="recover-step1">ヘッドをレールの左端・アームを一番縮めた位置に手で戻す</li>
-            <li id="recover-step2">左の「紙の角に原点を合わせる」を押す <span id="recover-origin"></span></li>
-            <li>下のボタンで再開する</li>
+            <li id="recover-step1">ヘッドを0位置（レールの左端・アームを一番縮めた位置）に手で戻す <span id="recover-origin"></span></li>
+            <li>下のボタンで再開する（紙の端へ動いてから続きを描きます）</li>
           </ol>
           <div class="row fill">
             <button class="btn primary" data-recover="continue" id="recover-continue">続きから再開</button>
@@ -651,26 +648,25 @@ function renderStatus(s) {
 
   // disable hardware controls while busy
   const busy = !!s.busy;
-  $$('[data-axi], [data-walk], #roll, #origin-paper').forEach(b => {
+  $$('[data-axi], [data-walk], #roll').forEach(b => {
     const needArd = b.id === 'roll';
     b.disabled = busy || (needArd ? !s.devices.arduino : !s.devices.axidraw);
   });
 
   // origin
   const o = s.origin, st = s.settings;
-  $('#origin-desc').textContent =
-    `ペンを一番高く上げて紙の角（レール方向 ${st.paper_offset_x}mm・アーム方向 ${st.paper_offset_y}mm 先）へ動き、そこを原点にします。距離は「設定」で変えられます。`;
+  const oyIn = $('#paper-oy');
+  if (document.activeElement !== oyIn && !oyIn.dataset.dirty) oyIn.value = st.paper_offset_y;
   const os_ = $('#origin-state');
   if (o.set) {
     $('.dot', os_).className = 'dot ok';
-    $('span:last-child', os_).textContent = (o.kind === 'paper'
-      ? `紙の角に合わせ済み（${o.x}mm, ${o.y}mm）` : '手動で設定済み') + `・${fmtTime(o.at)}`;
+    $('span:last-child', os_).textContent = `ヘッドの位置を把握しています（紙の端 = 0位置から ${o.y}mm）`;
   } else {
-    $('.dot', os_).className = 'dot warn';
-    $('span:last-child', os_).textContent = '未設定：今ヘッドがある場所から描き始めます';
+    $('.dot', os_).className = 'dot';
+    $('span:last-child', os_).textContent = 'ヘッドは0位置にあるものとして扱います';
   }
   const p = s.position || {};
-  $('#pos-now').textContent = o.set && p.x != null ? `レール ${p.x} mm ・ アーム ${p.y} mm` : (o.set ? '—（動かすと表示）' : '原点を合わせると表示');
+  $('#pos-now').textContent = o.set && p.x != null ? `レール ${p.x} mm ・ アーム ${p.y} mm` : (o.set ? '—（動かすと表示）' : '0位置（とみなしています）');
   const L = s.limit || { mm: [st.limit_x, st.limit_y], source: 'custom' };
   $('#pos-limit').textContent = `${L.mm[0]} × ${L.mm[1]} mm` + (L.source === 'model' ? `（機種 ${L.model_name} の上限）` : '（自分で決めた範囲）');
   const form_ = $('#settings-form');
@@ -679,9 +675,7 @@ function renderStatus(s) {
     form_.elements.limit_x.disabled = form_.elements.limit_y.disabled = !custom;
   }
   $('#limit-here').disabled = $('#limit-here').disabled || !o.set;
-  const homeBtn = $('[data-axi="home"]');
-  homeBtn.disabled = homeBtn.disabled || !o.set;
-  homeBtn.title = o.set ? '原点に戻る' : '先に原点を合わせてください';
+  $('[data-axi="home"]').title = '0位置に戻る';
 
   // job
   const j = s.job, running = j.running, paused = j.state === 'paused';
@@ -1237,7 +1231,13 @@ $$('[data-step]').forEach(b => b.onclick = () => {
 $$('[data-walk]').forEach(b => b.onclick = () =>
   act(`/api/axidraw/walk_${b.dataset.walk}`, { mm: state.step * +b.dataset.sign }));
 $('#roll').onclick = () => act('/api/arduino/roll', {}, '紙送りを開始しました');
-$('#origin-paper').onclick = () => act('/api/axidraw/origin_paper', {}, '紙の角へ移動しています…');
+$('#paper-oy').oninput = e => { e.target.dataset.dirty = '1'; };
+$('#paper-oy-save').onclick = async () => {
+  const el = $('#paper-oy'), v = Number(el.value);
+  if (!(v >= 0 && v <= 300)) { toast('0〜300 mm で入力してください'); return; }
+  try { await api('/api/settings', { body: { paper_offset_y: v } }); delete el.dataset.dirty; toast(`紙の位置を ${v} mm にしました`); pollStatus(); }
+  catch (err) { toast(err.message); }
+};
 $('#estimate').onclick = async () => {
   const out = $('#estimate-out'); out.textContent = '計算中…';
   try { const r = await api('/api/estimate', { body: { files: state.queue } }); out.textContent = `約 ${fmtDur(r.seconds)}・描く線 ${r.pendown_m}m`; }
@@ -1268,11 +1268,10 @@ function renderRecovery(r, o) {
     : r.phase === 'roll' ? `${idx}枚目の前の紙送り中` : r.phase === 'done' ? `${idx}枚目を描き終えたところ` : '描き始める前';
   $('#recover-where').textContent = `${when} に ${idx}/${n} 枚目（${(r.round || 0) + 1}周目）・${phase}で止まりました。`
     + (r.missing.length ? ` ※見つからないファイル: ${r.missing.join(', ')}` : '');
-  $('#recover-step2').classList.toggle('ok', !!o.set);
   $('#recover-step1').classList.toggle('ok', !!o.set);
-  $('#recover-origin').textContent = o.set ? '（済み）' : '';
+  $('#recover-origin').textContent = o.set ? '（位置を把握しているので不要）' : '';
   $('#recover-continue').textContent = r.phase === 'plot' ? '続きから再開' : r.phase === 'done' ? '次のページから再開' : 'このページから再開';
-  $$('[data-recover]').forEach(b => { if (b.dataset.recover !== 'discard') b.disabled = !o.set || !!state.status?.busy; });
+  $$('[data-recover]').forEach(b => { if (b.dataset.recover !== 'discard') b.disabled = !!state.status?.busy; });
 }
 $$('[data-recover]').forEach(b => b.onclick = async () => {
   const a = b.dataset.recover;
