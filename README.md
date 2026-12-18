@@ -131,7 +131,8 @@ This project is licensed under the MIT License. See the [LICENSE](LICENSE) file 
 
 ### 紙送り（Arduino Uno + DRV8825）
 - 配線: STEP = D9、DIR = D7、**EN = D4**（LOW で有効）、SLP・RST は 5V
-- シリアル 115200bps。`roll\n` を受けると 2000 ステップ送って `complete` を返す
+- シリアル 115200bps。`roll <ステップ数>\n` を受けると、その分送って `complete` を返す（負の数で逆向き、数字なしの `roll` は 2000 ステップ）
+- 送る量と向きは Web UI の「設定」（`roll_steps` / `roll_reverse`）で変える
 - 送っている間だけドライバを有効にし、待機中は EN=HIGH で電流を切る（待機中にモーターが発熱しない）
 - Pi 上では `/dev/arduino`（udev のシンボリックリンク）として参照
 
